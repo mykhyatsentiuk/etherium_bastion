@@ -703,7 +703,7 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <span style="font-size:13.5px; font-weight:700;">Щит Туману (унікальних справ сьогодні):</span>
-          <strong id="shield-count" class="c-teal">0 / 13</strong>
+          <strong id="shield-count" class="c-teal">0 / 14</strong>
         </div>
         <div id="harmony-text" class="tiny-muted">
           Гармонія Вартового: закрито 0/3 різних характеристик сьогодні.
@@ -861,6 +861,7 @@
       { id: 'h4',  name: 'Читання', stat: 'ETH', od: 2, ether: 1, cdHours: 1 },
       { id: 'h5',  name: 'Допомога дружині на кухні', stat: 'CHA', od: 2, ether: 1, cdHours: 0.5 },
       { id: 'h6',  name: 'Ранкова зарядка / розминка', stat: 'STR', od: 2, ether: 1, cdHours: 12 },
+      { id: 'h14', name: 'Силова пауза / Розминка спини', stat: 'STR', od: 2, ether: 1, cdHours: 4 },
       { id: 'h7',  name: 'Прогулянка / 6000+ кроків', stat: 'DEX', od: 2, ether: 1, cdHours: 12 },
       { id: 'h8',  name: 'Водний баланс (норма води)', stat: 'CON', od: 1, ether: 1, cdHours: 1, extraHeal: 2 },
       { id: 'h9',  name: 'Фокус-блок роботи', stat: 'ETH', od: 2, ether: 1, cdHours: 0.75 },
@@ -2375,7 +2376,7 @@
       }
 
       const uniqueCount = state.daily.uniqueHabits.length;
-      document.getElementById('shield-count').textContent = `${uniqueCount} / 13`;
+      document.getElementById('shield-count').textContent = `${uniqueCount} / 14`;
       const activeStatsCount = Object.values(state.daily.statCounts).filter(c => c > 0).length;
       document.getElementById('harmony-text').innerHTML = activeStatsCount >= 3
         ? `<span class="c-teal">✨ Гармонія Вартового активна (${activeStatsCount}/3): контракти -2 ОД та +2 до атаки!</span>`
