@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ефірний Бастіон v1.5</title>
+  <title>Ефірний Бастіон v1.5.1</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
@@ -19,7 +19,6 @@
       --border-gold: rgba(245, 158, 11, 0.4);
       --border-crimson: rgba(244, 63, 94, 0.4);
       --teal: #2DD4BF;
-      --teal-dark: #0f766e;
       --gold: #F59E0B;
       --gold-soft: rgba(245, 158, 11, 0.14);
       --crimson: #F43F5E;
@@ -61,7 +60,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(0, 0, 0, 0.9);
+      background: rgba(0, 0, 0, 0.92);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       padding: calc(var(--safe-top) + 6px) 14px 10px 14px;
@@ -605,6 +604,21 @@
       color: var(--text-muted);
       line-height: 1.4;
     }
+
+    .rank-dots {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .rank-dot {
+      height: 5px;
+      flex: 1;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+    }
+    .rank-dot.filled {
+      background: var(--teal);
+    }
   </style>
 </head>
 <body>
@@ -732,13 +746,13 @@
     <section id="tab-character" class="tab-view">
       <div class="section-header" style="margin-top:2px;">
         <span class="section-title">Характеристики Вартового</span>
-        <span id="char-total-xp" class="section-sub">XP: 0 / 100</span>
+        <span id="char-total-xp" class="section-sub">XP: 0 / 125</span>
       </div>
       <div id="stats-grid" class="grid-2" style="margin-bottom:14px;"></div>
 
       <div class="section-header">
-        <span class="section-title">Тактичний пояс (Зілля)</span>
-        <span class="section-sub">Діють у бою без втрати ходу</span>
+        <span class="section-title">Тактичний пояс (Спорядження Лавки)</span>
+        <span class="section-sub">Діють миттєво або в бою</span>
       </div>
       <div id="inventory-list"></div>
     </section>
@@ -746,8 +760,8 @@
     <!-- TAB 5: ТАЛАНТИ ТА КНИГА БАСТІОНУ -->
     <section id="tab-talents" class="tab-view">
       <div class="section-header" style="margin-top:2px;">
-        <span class="section-title">Дерево Талантів</span>
-        <span id="talent-points-badge" class="lvl-badge">Очок талантів: 0</span>
+        <span class="section-title">Дерево Талантів (6 гілок • 48 вузлів)</span>
+        <span id="talent-points-badge" class="lvl-badge">Очок: 0</span>
       </div>
       <div id="talent-branches" class="pill-tabs"></div>
       <div id="talents-list"></div>
@@ -827,32 +841,32 @@
 
   <script>
     /* =========================================================================
-       1. КОНСТАНТИ ТА КАНОН СВІТУ (v1.5)
+       1. КОНСТАНТИ ТА ПОВНА КАНОНІЧНА СПЕЦИФІКАЦІЯ (v1.5.1)
        ========================================================================= */
     const STORAGE_KEY = 'ether_bastion_save_v1';
 
     const STAT_META = {
-      STR: { name: 'Міць', color: '#F43F5E', desc: '+1 до кидку атаки та шкоди ближнього бою за кожні 2 рівні' },
-      DEX: { name: 'Спритність', color: '#2DD4BF', desc: '+1 до класу захисту (AC) за кожні 2 рівні та шанс ухилення' },
-      CON: { name: 'Гарт', color: '#10B981', desc: '+4 до максимального HP за кожен рівень' },
-      ETH: { name: 'Ефір', color: '#A78BFA', desc: 'Підсилює Ефірний щит, резонанс та магічну шкоду' },
-      WIL: { name: 'Воля', color: '#F59E0B', desc: 'Підвищує стійкість проти Тіні Сумніву та ментальних атак' },
-      CHA: { name: 'Харизма', color: '#38BDF8', desc: 'Знижує ціни в Торговій Лавці та покращує перевірки подій' }
+      STR: { name: 'Міць', color: '#F43F5E', desc: 'Модифікатор ближніх атак (+1 до d20 за рівень), пробивання броні.' },
+      DEX: { name: 'Спритність', color: '#2DD4BF', desc: '+1 до Класу Захисту (AC) за кожні 2 рівні, ухилення та розвідка.' },
+      CON: { name: 'Гарт', color: '#10B981', desc: '+4 до максимального HP за кожен рівень та стійкість до отрут.' },
+      ETH: { name: 'Ефір', color: '#A78BFA', desc: 'Посилює Ефірний удар, резонанс та розшифровку стародавніх рун.' },
+      WIL: { name: 'Воля', color: '#F59E0B', desc: 'Захист від ментальних дебафів, шанс зберегти Іскру Волі.' },
+      CHA: { name: 'Харизма', color: '#38BDF8', desc: 'Знижки в Лавці та успіх у мирних/соціальних подіях.' }
     };
 
     const HABITS_DEF = [
-      { id: 'h1',  name: 'Вчасний сон', stat: 'WIL', od: 3, ether: 1, cdHours: 18 },
-      { id: 'h2',  name: 'Чистка зубів', stat: 'CON', od: 2, ether: 1, cdHours: 6 },
-      { id: 'h3',  name: 'Душ / гігієна', stat: 'CON', od: 2, ether: 1, cdHours: 10 },
-      { id: 'h4',  name: 'Читання', stat: 'ETH', od: 2, ether: 1, cdHours: 2 },
-      { id: 'h5',  name: 'Фокус-сесія / Навчання', stat: 'ETH', od: 3, ether: 2, cdHours: 2 },
-      { id: 'h6',  name: 'Прогулянка / Рух', stat: 'DEX', od: 2, ether: 1, cdHours: 6 },
-      { id: 'h7',  name: 'Тренування / Розминка', stat: 'STR', od: 3, ether: 2, cdHours: 12 },
-      { id: 'h8',  name: 'Допомога на кухні / Побут', stat: 'CHA', od: 2, ether: 1, cdHours: 1 },
-      { id: 'h9',  name: 'Порядок на робочому місці', stat: 'WIL', od: 2, ether: 1, cdHours: 12 },
-      { id: 'h10', name: 'Водний баланс / Харчування', stat: 'CON', od: 2, ether: 1, cdHours: 4 },
-      { id: 'h11', name: 'Догляд за рослинами (Дубочок)', stat: 'CHA', od: 2, ether: 1, cdHours: 12 },
-      { id: 'h12', name: 'Вечірнє планування', stat: 'DEX', od: 2, ether: 1, cdHours: 16 },
+      { id: 'h1',  name: 'Вчасний сон', stat: 'WIL', od: 3, ether: 1, cdHours: 20 },
+      { id: 'h2',  name: 'Чистка зубів', stat: 'CON', od: 2, ether: 1, cdHours: 8 },
+      { id: 'h3',  name: 'Душ / гігієна', stat: 'CON', od: 2, ether: 1, cdHours: 8 },
+      { id: 'h4',  name: 'Читання', stat: 'ETH', od: 2, ether: 1, cdHours: 1 },
+      { id: 'h5',  name: 'Допомога дружині на кухні', stat: 'CHA', od: 2, ether: 1, cdHours: 0.5 },
+      { id: 'h6',  name: 'Ранкова зарядка / розминка', stat: 'STR', od: 2, ether: 1, cdHours: 12 },
+      { id: 'h7',  name: 'Прогулянка / 6000+ кроків', stat: 'DEX', od: 2, ether: 1, cdHours: 12 },
+      { id: 'h8',  name: 'Водний баланс (норма води)', stat: 'CON', od: 1, ether: 1, cdHours: 1, extraHeal: 2 },
+      { id: 'h9',  name: 'Фокус-блок роботи', stat: 'ETH', od: 2, ether: 1, cdHours: 0.75 },
+      { id: 'h10', name: 'Порядок на столі / в кімнаті', stat: 'WIL', od: 2, ether: 1, cdHours: 6 },
+      { id: 'h11', name: 'Вечірнє планування завтра', stat: 'DEX', od: 2, ether: 1, cdHours: 18 },
+      { id: 'h12', name: 'Догляд за рослинами (Дубочок)', stat: 'CHA', od: 2, ether: 1, cdHours: 12 },
       { id: 'h13', name: 'Цифровий детокс перед сном', stat: 'WIL', od: 3, ether: 1, cdHours: 18 }
     ];
 
@@ -862,8 +876,7 @@
         name: 'Ефірний Маяк',
         icon: '🗼',
         maxLvl: 25,
-        baseCost: 8,
-        desc: 'Розганяє імлу: відкриває нові Пояси Туману та дає щоденні ранкові ОД.',
+        desc: 'Ранкові ОД (+2..+14), відкриття Поясів Туману та +1 Кристал за контракти кожні 5 рівнів.',
         acts: {
           5: 'Схема лінз перших дозорних та причина згасання зовнішніх веж',
           10: 'Карта підземних ефірних жил, що живлять купол над табором',
@@ -874,11 +887,10 @@
       },
       {
         id: 'forge',
-        name: 'Кузня та Алхімія',
+        name: 'Кузня та Алхімічна Лабораторія',
         icon: '⚒️',
         maxLvl: 25,
-        baseCost: 10,
-        desc: '+1 до атаки (d20) та +1 до базової шкоди за кожні 2 рівні.',
+        desc: '+1 до атаки (d20) кожні 2 рівні, +1 AC на парних рівнях, +1 до шкоди за рівень.',
         acts: {
           5: 'Тавро старого коваля на ковадлі та секрет загартування ефірної сталі',
           10: 'Рецепт алхімічних олій, здатних розсікати панцирі тварюк Боліт',
@@ -892,8 +904,7 @@
         name: 'Лазарет та Вогнище',
         icon: '🔥',
         maxLvl: 25,
-        baseCost: 9,
-        desc: 'Пасивна регенерація (+1 HP/год за рівень) та +2% лікування від кожної звички.',
+        desc: 'Регенерація +2..+26 HP/год, +2% лікування від звичок за рівень та захист від штрафів.',
         acts: {
           5: 'Походження Вічного Вогнища, яке не гасне навіть у густому тумані',
           10: 'Щоденник першої цілительки про те, як туман вражає волю людини',
@@ -907,8 +918,7 @@
         name: 'Архів Вартових',
         icon: '📜',
         maxLvl: 25,
-        baseCost: 11,
-        desc: '+5% до отриманого досвіду (XP) за рівень (не впливає на вечірній +1 XP).',
+        desc: '+4% до всього отриманого XP за рівень (до +100%), відкриває додаткові слоти контрактів.',
         acts: {
           5: 'Розшифровка перших табличок із іменами засновників Бастіону',
           10: 'Хроніка великої зради, через яку впав сусідній форпост',
@@ -919,11 +929,10 @@
       },
       {
         id: 'shop',
-        name: 'Торгова Лавка',
+        name: 'Торгова Лавка Контрабандиста',
         icon: '⚖️',
         maxLvl: 25,
-        baseCost: 8,
-        desc: 'Відкриває зілля та знижки на оновлення контрактів (-2% ціни за рівень).',
+        desc: '-1.5% цін у Лавці за рівень, відкриває нові товари та дає +2 Золота щоранку за рівень.',
         acts: {
           5: 'Таємні стежки контрабандистів між Околицями та Забутими Руїнами',
           10: 'Походження Золотих монет Старої Імперії та їхня цінність у тумані',
@@ -937,158 +946,171 @@
     const BELTS_DEF = [
       {
         id: 1,
-        name: 'Пояс 1: Околиці Бастіону',
-        reqBeacon: 1,
-        reqShield: 0,
-        odMin: 4,
-        odMax: 6,
-        bossOd: 8,
-        enemyHp: [20, 32],
-        enemyAtk: [4, 7],
-        enemyAc: [12, 16],
-        baseEther: 2,
-        baseGold: [8, 16],
-        baseXp: 12,
-        enemies: ['Туманний Павук', 'Іржавий Автоматон', 'Ефірний Гончак', 'Блідий Слідопит'],
-        boss: { name: 'Альфа-Гончак Сірої Імли', hp: 90, ac: 15, atk: 7, dmg: '2d6+3', ether: 12, gold: 60, xp: 65 }
+        name: 'Пояс 1: Околиці Бастіону (Сіра Імла)',
+        reqBeacon: 1, reqHero: 1, reqShield: 0,
+        odMin: 4, odMax: 6, bossOd: 8,
+        enemyHp: [22, 36], enemyAtk: [4, 6], enemyAc: [14, 18],
+        baseEther: 2, baseGold: [8, 16], baseXp: 12,
+        enemies: ['Ефірний Гончак', 'Порожнистий Блукач', 'Туманний Павук', 'Іржавий Автоматон', 'Шептун Сірої Імли'],
+        boss: { name: 'Альфа-Гончак Сірої Імли', hp: 90, ac: 19, atk: 7, ether: 12, gold: 60, xp: 65 }
       },
       {
         id: 2,
-        name: 'Пояс 2: Забуті Руїни',
-        reqBeacon: 3,
-        reqShield: 2,
-        odMin: 6,
-        odMax: 8,
-        bossOd: 11,
-        enemyHp: [36, 52],
-        enemyAtk: [6, 9],
-        enemyAc: [14, 18],
-        baseEther: 3,
-        baseGold: [15, 26],
-        baseXp: 18,
-        enemies: ['Кам’яний Горгул', 'Привид Дозорного', 'Осквернений Пілігрим', 'Кістяний Арбалетник'],
-        boss: { name: 'Вартовий Розбитих Брам', hp: 145, ac: 17, atk: 9, dmg: '2d8+4', ether: 18, gold: 105, xp: 100 }
+        name: 'Пояс 2: Густий Туман (Забуті Руїни)',
+        reqBeacon: 4, reqHero: 8, reqShield: 2,
+        odMin: 9, odMax: 12, bossOd: 15,
+        enemyHp: [38, 56], enemyAtk: [8, 10], enemyAc: [19, 23],
+        baseEther: 4, baseGold: [18, 30], baseXp: 20,
+        enemies: ['Порожнистий Страж', 'Мародер Безликих', 'Ткач Ілюзій', 'Кам’яна Горгулья', 'Збирач Уламків'],
+        boss: { name: 'Наглядач Забутих Воріт', hp: 150, ac: 24, atk: 11, ether: 22, gold: 110, xp: 100 }
       },
       {
         id: 3,
-        name: 'Пояс 3: Криваві Болота',
-        reqBeacon: 7,
-        reqShield: 4,
-        odMin: 8,
-        odMax: 10,
-        bossOd: 14,
-        enemyHp: [55, 78],
-        enemyAtk: [8, 12],
-        enemyAc: [15, 19],
-        baseEther: 5,
-        baseGold: [24, 40],
-        baseXp: 26,
-        enemies: ['Болотний Гідроїд', 'Шепочучий Жрець', 'Чумний Падальщик', 'Трясовинний Голем'],
-        boss: { name: 'Матріарх Шепоту Скверни', hp: 210, ac: 18, atk: 12, dmg: '3d6+5', ether: 28, gold: 170, xp: 150 }
+        name: 'Пояс 3: Криваві Болота (Шепіт Скверни)',
+        reqBeacon: 8, reqHero: 18, reqShield: 3,
+        odMin: 15, odMax: 19, bossOd: 22,
+        enemyHp: [55, 85], enemyAtk: [12, 14], enemyAc: [24, 28],
+        baseEther: 6, baseGold: [30, 50], baseXp: 32,
+        enemies: ['Гнильний Гідроїд', 'Чумний Алхімік', 'Кістяний Ловець', 'Болотний Бегемот', 'Сирена Трясовини'],
+        boss: { name: 'Мати Гнильних Топей', hp: 240, ac: 29, atk: 15, ether: 38, gold: 190, xp: 150 }
       },
       {
         id: 4,
-        name: 'Пояс 4: Ефірний Розлом',
-        reqBeacon: 12,
-        reqShield: 6,
-        odMin: 10,
-        odMax: 13,
-        bossOd: 18,
-        enemyHp: [82, 115],
-        enemyAtk: [11, 15],
-        enemyAc: [17, 21],
-        baseEther: 7,
-        baseGold: [38, 60],
-        baseXp: 36,
-        enemies: ['Кристалічний Елементаль', 'Мисливець Розлому', 'Іскажений Паладин', 'Вихор Порожнечі'],
-        boss: { name: 'Архітектор Розлому', hp: 290, ac: 20, atk: 15, dmg: '3d8+6', ether: 40, gold: 260, xp: 220 }
+        name: 'Пояс 4: Ефірний Розлом (Земля Уламків)',
+        reqBeacon: 13, reqHero: 32, reqShield: 4,
+        odMin: 22, odMax: 27, bossOd: 32,
+        enemyHp: [88, 120], enemyAtk: [16, 18], enemyAc: [29, 33],
+        baseEther: 9, baseGold: [45, 75], baseXp: 46,
+        enemies: ['Елементаль Ефіру', 'Лицар Клинка', 'Гравітаційний Стрибун', 'Поглинач Іскор', 'Кристалічний Голем'],
+        boss: { name: 'Колос Ефірного Розлому', hp: 350, ac: 34, atk: 19, ether: 60, gold: 300, xp: 220 }
       },
       {
         id: 5,
-        name: 'Пояс 5: Цитадель Порожнечі',
-        reqBeacon: 18,
-        reqShield: 8,
-        odMin: 13,
-        odMax: 16,
-        bossOd: 22,
-        enemyHp: [120, 165],
-        enemyAtk: [14, 18],
-        enemyAc: [19, 23],
-        baseEther: 10,
-        baseGold: [55, 85],
-        baseXp: 50,
-        enemies: ['Лицар Чорного Інею', 'Безликий Інквізитор', 'Пожирач Іскор', 'Тіньовий Серафим'],
-        boss: { name: 'Воєвода Чорного Інею', hp: 390, ac: 22, atk: 18, dmg: '4d8+8', ether: 60, gold: 380, xp: 320 }
+        name: 'Пояс 5: Цитадель Порожнечі (Чорний Іній)',
+        reqBeacon: 18, reqHero: 50, reqShield: 5,
+        odMin: 30, odMax: 36, bossOd: 42,
+        enemyHp: [115, 150], enemyAtk: [20, 22], enemyAc: [34, 38],
+        baseEther: 14, baseGold: [70, 110], baseXp: 65,
+        enemies: ['Інквізитор Порожнечі', 'Крижаний Банші', 'Вартовий Чорних Воріт', 'Тіньовий Двійник', 'Некро-Алхімік Інею'],
+        boss: { name: 'Воєвода Чорного Інею', hp: 440, ac: 39, atk: 23, ether: 90, gold: 450, xp: 320 }
       },
       {
         id: 6,
-        name: 'Пояс 6: Серце Катаклізму',
-        reqBeacon: 23,
-        reqShield: 10,
-        odMin: 16,
-        odMax: 20,
-        bossOd: 28,
-        enemyHp: [170, 230],
-        enemyAtk: [17, 22],
-        enemyAc: [21, 25],
-        baseEther: 15,
-        baseGold: [80, 130],
-        baseXp: 70,
-        enemies: ['Апостол Туману', 'Колос Першого Розколу', 'Первородна Тінь', 'Вісник Безодні'],
-        boss: { name: 'Аватар Сірого Катаклізму', hp: 550, ac: 24, atk: 22, dmg: '5d8+10', ether: 100, gold: 650, xp: 500 }
+        name: 'Пояс 6: Серце Катаклізму (Безодня Ефіру)',
+        reqBeacon: 23, reqHero: 75, reqShield: 6,
+        odMin: 40, odMax: 50, bossOd: 58,
+        enemyHp: [160, 210], enemyAtk: [24, 26], enemyAc: [39, 43],
+        baseEther: 22, baseGold: [110, 180], baseXp: 95,
+        enemies: ['Архонт Туману', 'Жнець Обіцянок', 'Титанічний Уламок', 'Серафим Світла', 'Породження Катаклізму'],
+        boss: { name: 'Серце Катаклізму — Аватар', hp: 650, ac: 46, atk: 28, ether: 180, gold: 1000, xp: 550 }
       }
     ];
 
     const MUTATIONS = [
-      { prefix: 'Стрімкий', desc: '+2 атаки, +1 AC', atkBonus: 2, acBonus: 1, hpMult: 0.9, goldMult: 1.1 },
-      { prefix: 'Тіньовий', desc: 'Ігнорує 2 одиниці твого AC', atkBonus: 0, acBonus: 1, hpMult: 1.1, goldMult: 1.15 },
-      { prefix: 'Несамовитий', desc: '+2 атаки, +25% Золота', atkBonus: 2, acBonus: -1, hpMult: 1.0, goldMult: 1.25 },
-      { prefix: 'Панцирний', desc: '+2 AC, +20% HP', atkBonus: 0, acBonus: 2, hpMult: 1.2, goldMult: 1.15 },
-      { prefix: 'Кристалічний', desc: '+1 Ефір за перемогу', atkBonus: 1, acBonus: 1, hpMult: 1.05, goldMult: 1.2, extraEther: 1 }
+      { prefix: 'Звичайний', desc: 'Стандартний представник виду', atkBonus: 0, acBonus: 0, hpMult: 1.0, goldMult: 1.0 },
+      { prefix: 'Панцирний', desc: '+2 AC, +15% HP', atkBonus: 0, acBonus: 2, hpMult: 1.15, goldMult: 1.1 },
+      { prefix: 'Кривавий', desc: '+25% до шкоди атаки', atkBonus: 1, acBonus: 0, hpMult: 1.0, goldMult: 1.15, dmgMult: 1.25 },
+      { prefix: 'Стрімкий', desc: '+2 до атаки, +1 AC', atkBonus: 2, acBonus: 1, hpMult: 0.95, goldMult: 1.1 },
+      { prefix: 'Чумний', desc: 'Отрута: -2 HP наприкінці ходу', atkBonus: 0, acBonus: 0, hpMult: 1.05, goldMult: 1.15, poison: 2 },
+      { prefix: 'Тіньовий', desc: 'Ігнорує 2 одиниці броні', atkBonus: 0, acBonus: 0, hpMult: 1.0, goldMult: 1.15, ignoreAc: 2 },
+      { prefix: 'Кристалічний', desc: '+2 AC, +15% HP, +1 Кристал Ефіру', atkBonus: 0, acBonus: 2, hpMult: 1.15, goldMult: 1.2, extraEther: 1 },
+      { prefix: 'Несамовитий', desc: '+2 до атаки, +25% Золота', atkBonus: 2, acBonus: -1, hpMult: 1.0, goldMult: 1.25 }
     ];
 
+    /* ПОВНЕ ДЕРЕВО ТАЛАНТІВ: 6 ГІЛОК × 8 ВУЗЛІВ = 48 ТАЛАНТІВ (240 РАНГІВ) */
     const TALENTS_DEF = {
       bastion: {
-        title: 'Бастіон',
+        title: '1. Бастіон',
         items: [
-          { id: 't_b1', name: 'Гартована Кров', maxRank: 5, desc: '+3% до відновлення HP при закритті звички за ранг.' },
-          { id: 't_b2', name: 'Друге Дихання', maxRank: 3, desc: 'Раз за бій лікує 5% maxHP за ранг, якщо HP впало нижче 30%.' },
-          { id: 't_b3', name: 'Незламний Щит', maxRank: 5, desc: '+1 до базового AC персонажа за кожен ранг.' }
+          { id: 'tb_1', name: 'Залізна Шкіра', maxRank: 5, desc: '+10 до максимального HP за кожен ранг (до +50 HP).' },
+          { id: 'tb_2', name: 'Непохитний Щит', maxRank: 5, desc: '+1 до базового Класу Захисту (AC) за кожен ранг (до +5 AC).' },
+          { id: 'tb_3', name: 'Стійкість Розуму', maxRank: 5, desc: 'Зменшує тривалість дебафів «Тінь Сумніву» та «Поранення» на 2 год за ранг.' },
+          { id: 'tb_4', name: 'Друге Дихання', maxRank: 5, desc: 'Раз за бій автоматично відновлює 6% maxHP за ранг при падінні нижче 25% HP.' },
+          { id: 'tb_5', name: 'Гартована Кров', maxRank: 5, desc: '+3% до відновлення HP при першому закритті звички за добу.' },
+          { id: 'tb_6', name: 'Кам’яна Броня', maxRank: 5, desc: 'Зменшує вхідну шкоду від будь-яких атак ворогів на 1 одиницю за ранг.' },
+          { id: 'tb_7', name: 'Опір Скверні', maxRank: 5, desc: 'Зменшує шкоду від отрут і випарів Боліт на 1 одиницю за ранг.' },
+          { id: 'tb_8', name: 'Оплот Надії', maxRank: 5, desc: 'При відступі з бою зберігає на +4% більше HP за ранг.' }
         ]
       },
-      tactics: {
-        title: 'Тактика',
+      blade: {
+        title: '2. Клинок',
         items: [
-          { id: 't_t1', name: 'Вивірений Удар', maxRank: 5, desc: '+1 до кидка атаки d20 за ранг.' },
-          { id: 't_t2', name: 'Тактична Пауза', maxRank: 3, desc: 'Використання Ефірного щита в бою лікує +2 HP за ранг.' },
-          { id: 't_t3', name: 'Трофейний Погляд', maxRank: 5, desc: '+10% Золота за перемогу в контрактах за ранг.' }
+          { id: 'tk_1', name: 'Гострий Зір', maxRank: 5, desc: '+1 до всіх кидків атаки d20 за кожен ранг (до +5).' },
+          { id: 'tk_2', name: 'Майстер Криту', maxRank: 5, desc: 'Розширює діапазон критичного удару на d20 (на 5 ранзі крит випадає на 18–20).' },
+          { id: 'tk_3', name: 'Нищівний Удар', maxRank: 5, desc: 'Збільшує множник критичної шкоди на +0.1x за ранг (з ×2.0 до ×2.5).' },
+          { id: 'tk_4', name: 'Пробиття Броні', maxRank: 5, desc: 'Ігнорує 1 одиницю AC броньованих ворогів за кожен ранг (до 5 AC).' },
+          { id: 'tk_5', name: 'Холодна Сталь', maxRank: 5, desc: '+2 до базової фізичної шкоди звичайної атаки за ранг.' },
+          { id: 'tk_6', name: 'Контрудар Вартового', maxRank: 5, desc: 'Коли ворог промахується по тобі, ти завдаєш 3 одиниці шкоди за ранг.' },
+          { id: 'tk_7', name: 'Швидкий Випад', maxRank: 5, desc: '+1 до влучання та +2 до шкоди в першому раунді кожного бою за ранг.' },
+          { id: 'tk_8', name: 'Добивання Тіні', maxRank: 5, desc: '+15% шкоди по ворогах, у яких залишилося менше 35% HP, за ранг.' }
         ]
       },
       ether: {
-        title: 'Ефір',
+        title: '3. Ефір',
         items: [
-          { id: 't_e1', name: 'Передбачення Туману', maxRank: 1, desc: '1 безкоштовний перекид промаху за контракт без витрати Іскри.' },
-          { id: 't_e2', name: 'Економія Іскор', maxRank: 5, desc: '+10% шансу зберегти Іскру Волі при перекиді за ранг.' },
-          { id: 't_e3', name: 'Ефірний Резонанс', maxRank: 5, desc: '+2 до шкоди здібності «Ефірний удар» за ранг.' }
+          { id: 'te_1', name: 'Конденсація', maxRank: 5, desc: '+10% шансу отримати додатковий +1 Кристал Ефіру зі звички за ранг.' },
+          { id: 'te_2', name: 'Передбачення Туману', maxRank: 5, desc: 'Дає безкоштовний перекид промаху d20 у контракті (1 раз на 1 ранзі, 2 рази на 5 ранзі).' },
+          { id: 'te_3', name: 'Ефірний Резонанс', maxRank: 5, desc: '+3 до шкоди здібності «Ефірний удар» за кожен ранг.' },
+          { id: 'te_4', name: 'Економія Іскор', maxRank: 5, desc: '+10% шансу зберегти Іскру Волі при її активації за ранг (до 50%).' },
+          { id: 'te_5', name: 'Потік Концентрації', maxRank: 5, desc: '+10% шансу не витратити Кристал при використанні «Ефірного удару» за ранг.' },
+          { id: 'te_6', name: 'Ефірний Бар’єр', maxRank: 5, desc: 'Посилює захисну стійку «Ефірний щит» ще на +1 AC за кожен ранг.' },
+          { id: 'te_7', name: 'Спалах Іскри', maxRank: 5, desc: 'Використання Іскри Волі в бою також лікує +3 HP за кожен ранг.' },
+          { id: 'te_8', name: 'Жнива Кристалів', maxRank: 5, desc: '+10% шансу знайти додатковий +1 Кристал після перемоги в бою за ранг.' }
+        ]
+      },
+      tactics: {
+        title: '4. Тактика',
+        items: [
+          { id: 'tt_1', name: 'Швидкий Марш', maxRank: 5, desc: 'Знижує вартість вилазок у Пояси Туману на 1 ОД на 2-му ранзі та на 2 ОД на 5-му (мін. 2 ОД).' },
+          { id: 'tt_2', name: 'Слідопит', maxRank: 5, desc: '+1 до влучання по елітних мутованих ворогах за ранг.' },
+          { id: 'tt_3', name: 'Перший Удар', maxRank: 5, desc: 'У 1-му раунді бою ти отримуєш +1 до кидка атаки d20 за ранг (до +5).' },
+          { id: 'tt_4', name: 'Трофейник', maxRank: 5, desc: '+10% до здобичі в Золоті з будь-яких контрактів за ранг (до +50%).' },
+          { id: 'tt_5', name: 'Тактична Пауза', maxRank: 5, desc: 'Використання «Ефірного щита» в бою відновлює +2 HP за кожен ранг.' },
+          { id: 'tt_6', name: 'Аналіз Слабкостей', maxRank: 5, desc: '+2 до шкоди проти Босів регіонів за кожен ранг.' },
+          { id: 'tt_7', name: 'Гармонійний Ритм', maxRank: 5, desc: 'Підсилює бонус атаки від «Гармонії Вартового» на +1 за кожні 2 ранги.' },
+          { id: 'tt_8', name: 'Холодний Відступ', maxRank: 5, desc: 'При поразці в бою повертає +10% витрачених на контракт ОД за ранг.' }
         ]
       },
       architect: {
-        title: 'Зодчий',
+        title: '5. Зодчий',
         items: [
-          { id: 't_a1', name: 'Живе Полум’я', maxRank: 5, desc: '+20% до швидкості пасивної регенерації Лазарету за ранг.' },
-          { id: 't_a2', name: 'Економія Кристалів', maxRank: 3, desc: '-5% вартості покращення будівель за ранг.' },
-          { id: 't_a3', name: 'Світло Маяка', maxRank: 3, desc: '+1 додаткове ОД щоранку від Ефірного Маяка за ранг.' }
+          { id: 'ta_1', name: 'Раціональне Будівництво', maxRank: 5, desc: 'Знижує вартість покращення всіх будівель на 5% Кристалів за ранг (до 25%).' },
+          { id: 'ta_2', name: 'Живе Полум’я', maxRank: 5, desc: 'Посилює пасивну погодинну регенерацію Лазарету на +20% за ранг (до +100%).' },
+          { id: 'ta_3', name: 'Мудрість Сувоїв', maxRank: 5, desc: 'Додає +5% бонусного загального XP понад ефект Архіву Вартових за ранг (до +25%).' },
+          { id: 'ta_4', name: 'Посилений Маяк', maxRank: 5, desc: '+1 додаткове ОД щоранку від Ефірного Маяка за кожні 2 ранги (до +3 ОД).' },
+          { id: 'ta_5', name: 'Кешбек Зодчого', maxRank: 5, desc: '+15% шансу повернути 2 Кристали Ефіру після апгрейду будівлі за ранг.' },
+          { id: 'ta_6', name: 'Укріплений Периметр', maxRank: 5, desc: '+1 до загального AC Вартового за кожні 2 ранги завдяки оборонним спорудам.' },
+          { id: 'ta_7', name: 'Майстерня Рун', maxRank: 5, desc: '+1 до базової шкоди зброї за кожні 2 ранги.' },
+          { id: 'ta_8', name: 'Вічний Резервуар', maxRank: 5, desc: 'При зриві згорає на 3% менше ОД за ранг (10% замість 25% на 5 ранзі).' }
+        ]
+      },
+      fortune: {
+        title: '6. Фортуна',
+        items: [
+          { id: 'tf_1', name: 'Золота Лихоманка', maxRank: 5, desc: '+10% Золотих монет за щоденні серії без зривів за ранг (до +50%).' },
+          { id: 'tf_2', name: 'Свій Серед Своїх', maxRank: 5, desc: 'Додаткова знижка 4% у Торговій Лавці за ранг (до 20%).' },
+          { id: 'tf_3', name: 'Подвійний Куш', maxRank: 5, desc: '+10% шансу знайти приховану скриню з Золотом (+15 Зол) у контракті за ранг.' },
+          { id: 'tf_4', name: 'Алхімічна Економія', maxRank: 5, desc: '+8% шансу, що випите зілля в бою не витратиться (до 40%).' },
+          { id: 'tf_5', name: 'Щаслива Кістка', maxRank: 5, desc: 'При випаданні натуральної «1» на d20 є 10% шанс за ранг перекинути її автоматично.' },
+          { id: 'tf_6', name: 'Скарбниця Серії', maxRank: 5, desc: '+20 Золота додатково за кожну 7-денну скриню серії за ранг.' },
+          { id: 'tf_7', name: 'Дешева Розвідка', maxRank: 5, desc: 'Знижує вартість оновлення дошки контрактів на 2 Золота за ранг.' },
+          { id: 'tf_8', name: 'Дар Долі', maxRank: 5, desc: '+5% шансу отримати +1 Іскру Волі при перемозі над Босом або мутантом за ранг.' }
         ]
       }
     };
 
-    const POTIONS_DEF = [
-      { id: 'small_potion', name: 'Мала склянка Живого Ефіру', reqShop: 1, cost: 25, healPct: 0.5, desc: 'Миттєво відновлює 50% максимального HP.' },
-      { id: 'large_potion', name: 'Велика склянка Живого Ефіру', reqShop: 4, cost: 55, healPct: 1.0, desc: 'Відновлює 100% HP та знімає дебаф «Поранення».' }
+    /* АСОРТИМЕНТ ЛАВКИ КОНТРАБАНДИСТА (ЗІЛЛЯ ТА РУНИ) */
+    const SHOP_ITEMS_DEF = [
+      { id: 'small_potion', name: 'Мала склянка Живого Ефіру', reqShop: 1, cost: 25, desc: 'Миттєво відновлює 50% максимального HP (можна в бою).' },
+      { id: 'large_potion', name: 'Велика склянка Живого Ефіру', reqShop: 4, cost: 55, desc: 'Відновлює 100% HP та знімає ефект «Поранення».' },
+      { id: 'adv_rune',     name: 'Руна Додаткового Кидка (2d20)', reqShop: 3, cost: 40, desc: 'Наступна атака в бою виконується з Перевагою (кидаються 2d20, береться кращий).' },
+      { id: 'od_conc',      name: 'Концентрат Енергії (+5 ОД)', reqShop: 5, cost: 60, desc: 'Миттєво додає +5 Очок Дії для вечірнього контракту чи Боса.' },
+      { id: 'cleanse_seal', name: 'Печатка Очищення', reqShop: 8, cost: 75, desc: 'Повністю знімає дебаф «Тінь Сумніву» (-2 до кидків) без очікування.' },
+      { id: 'ether_oil',    name: 'Ефірна Олія на Клинок', reqShop: 12, cost: 50, desc: 'Дає +3 до всіх кидків атаки d20 протягом усього наступного бою.' }
     ];
 
     /* =========================================================================
-       2. СТАН ГРИ ТА БЕЗПЕЧНА МІГРАЦІЯ З v1.4 ДО v1.5
+       2. СТАН ГРИ ТА БЕЗПЕЧНА МІГРАЦІЯ З ПОПЕРЕДНІХ ВЕРСІЙ
        ========================================================================= */
     function getLocalDateKey(d = new Date()) {
       const y = d.getFullYear();
@@ -1099,11 +1121,9 @@
 
     function getDefaultState() {
       const stats = {};
-      Object.keys(STAT_META).forEach(k => {
-        stats[k] = { level: 1, xp: 0 };
-      });
+      Object.keys(STAT_META).forEach(k => { stats[k] = { level: 1, xp: 0 }; });
       return {
-        version: '1.5',
+        version: '1.5.1',
         level: 1,
         xp: 0,
         streak: 0,
@@ -1115,15 +1135,9 @@
         hp: 54,
         lastRegenTs: Date.now(),
         stats,
-        buildings: {
-          beacon: 1,
-          forge: 0,
-          infirmary: 0,
-          archive: 0,
-          shop: 0
-        },
+        buildings: { beacon: 1, forge: 0, infirmary: 0, archive: 0, shop: 0 },
         talents: {},
-        potions: { small_potion: 0, large_potion: 0 },
+        inventory: { small_potion: 0, large_potion: 0, adv_rune: 0, od_conc: 0, cleanse_seal: 0, ether_oil: 0 },
         habitCooldowns: {},
         daily: {
           date: getLocalDateKey(),
@@ -1131,16 +1145,14 @@
           statCounts: { STR: 0, DEX: 0, CON: 0, ETH: 0, WIL: 0, CHA: 0 },
           impulses: 0,
           slainEnemies: [],
-          completedHabitNames: []
+          completedHabitNames: [],
+          harmonyCombatUsed: false
         },
-        debuff: {
-          active: false,
-          expiresAt: 0,
-          habitsLeft: 0
-        },
-        wounded: false,
+        debuff: { active: false, expiresAt: 0, habitsLeft: 0 },
+        woundedUntil: 0,
         selectedBelt: 1,
         contractsByBelt: {},
+        bossHpByBelt: {},
         defeatedBosses: {},
         gasUrl: '',
         lastBackupTs: 0,
@@ -1150,7 +1162,6 @@
           totalBattlesWon: 0,
           totalRelapses: 0
         },
-        // Нові поля v1.5
         lastChronicleDate: '',
         activeProphecy: null,
         chronicles: [],
@@ -1163,13 +1174,36 @@
       const def = getDefaultState();
       if (!raw || typeof raw !== 'object') return def;
 
+      // Підтримка перенесення старих ключів талантів з v1.5.0 у 48-вузлове дерево v1.5.1
+      const legacyMap = {
+        t_b1: 'tb_5', t_b2: 'tb_4', t_b3: 'tb_2',
+        t_t1: 'tk_1', t_t2: 'tt_5', t_t3: 'tt_4',
+        t_e1: 'te_2', t_e2: 'te_4', t_e3: 'te_3',
+        t_a1: 'ta_2', t_a2: 'ta_1', t_a3: 'ta_4'
+      };
+      const migratedTalents = {};
+      if (raw.talents && typeof raw.talents === 'object') {
+        Object.entries(raw.talents).forEach(([k, v]) => {
+          const targetKey = legacyMap[k] || k;
+          migratedTalents[targetKey] = (migratedTalents[targetKey] || 0) + (Number(v) || 0);
+        });
+      }
+
+      const oldPotions = raw.potions || {};
+      const mergedInv = {
+        ...def.inventory,
+        ...(raw.inventory || {}),
+        small_potion: (raw.inventory?.small_potion ?? oldPotions.small_potion ?? 0),
+        large_potion: (raw.inventory?.large_potion ?? oldPotions.large_potion ?? 0)
+      };
+
       const s = {
         ...def,
         ...raw,
         stats: { ...def.stats, ...(raw.stats || {}) },
         buildings: { ...def.buildings, ...(raw.buildings || {}) },
-        talents: { ...(raw.talents || {}) },
-        potions: { ...def.potions, ...(raw.potions || {}) },
+        talents: migratedTalents,
+        inventory: mergedInv,
         habitCooldowns: { ...(raw.habitCooldowns || {}) },
         daily: {
           ...def.daily,
@@ -1181,16 +1215,16 @@
         },
         debuff: { ...def.debuff, ...(raw.debuff || {}) },
         contractsByBelt: { ...(raw.contractsByBelt || {}) },
+        bossHpByBelt: { ...(raw.bossHpByBelt || {}) },
         defeatedBosses: { ...(raw.defeatedBosses || {}) },
         globalStats: { ...def.globalStats, ...(raw.globalStats || {}) },
-        // v1.5 міграція без затирання старого прогресу
         lastChronicleDate: raw.lastChronicleDate || '',
         activeProphecy: raw.activeProphecy || null,
         chronicles: Array.isArray(raw.chronicles) ? raw.chronicles : [],
         unlockedLore: (raw.unlockedLore && typeof raw.unlockedLore === 'object') ? raw.unlockedLore : {},
         relapseVerdicts: Array.isArray(raw.relapseVerdicts) ? raw.relapseVerdicts : []
       };
-      s.version = '1.5';
+      s.version = '1.5.1';
       return s;
     }
 
@@ -1218,40 +1252,55 @@
     }
 
     /* =========================================================================
-       3. РОЗРАХУНКИ ХАРАКТЕРИСТИК, ДНЯ ТА РЕНДЕРИНГ
+       3. РОЗРАХУНКИ ХАРАКТЕРИСТИК, ТАЛАНТІВ ТА ДНЯ
        ========================================================================= */
+    function tr(id) {
+      return state.talents[id] || 0;
+    }
+
     function getMaxHp() {
       const conLvl = state.stats.CON?.level || 1;
-      return 50 + conLvl * 4 + (state.level - 1) * 5;
+      return 50 + conLvl * 4 + (state.level - 1) * 5 + tr('tb_1') * 10;
     }
 
     function getPlayerAc() {
       const dexLvl = state.stats.DEX?.level || 1;
-      const shieldTalent = state.talents.t_b3 || 0;
-      return 10 + Math.floor(dexLvl / 2) + shieldTalent;
+      const forgeAc = Math.floor((state.buildings.forge || 0) / 2);
+      const archAc = Math.floor(tr('ta_6') / 2);
+      return 10 + Math.floor(dexLvl / 2) + forgeAc + tr('tb_2') + archAc;
+    }
+
+    function isHarmonyActive() {
+      const activeStatsCount = Object.values(state.daily.statCounts).filter(c => c > 0).length;
+      return activeStatsCount >= 3;
     }
 
     function getPlayerAtkBonus() {
       const strLvl = state.stats.STR?.level || 1;
-      const forgeLvl = state.buildings.forge || 0;
-      const tacTalent = state.talents.t_t1 || 0;
+      const forgeAtk = Math.ceil((state.buildings.forge || 0) / 2);
       const debuffPenalty = isDebuffActive() ? -2 : 0;
-      return Math.floor(strLvl / 2) + Math.floor(forgeLvl / 2) + tacTalent + debuffPenalty;
+      const woundPenalty = Date.now() < (state.woundedUntil || 0) ? -1 : 0;
+      const harmonyBonus = (isHarmonyActive() && !state.daily.harmonyCombatUsed) ? (2 + Math.floor(tr('tt_7') / 2)) : 0;
+      return Math.floor(strLvl / 2) + forgeAtk + tr('tk_1') + debuffPenalty + woundPenalty + harmonyBonus;
     }
 
     function getPlayerDmgBonus() {
       const strLvl = state.stats.STR?.level || 1;
-      const forgeLvl = state.buildings.forge || 0;
-      return Math.floor(strLvl / 2) + Math.floor(forgeLvl / 2);
+      const forgeDmg = state.buildings.forge || 0;
+      const archDmg = Math.floor(tr('ta_7') / 2);
+      return Math.floor(strLvl / 2) + forgeDmg + tr('tk_5') * 2 + archDmg;
     }
 
     function getRankTitle(lvl) {
-      if (lvl < 3) return 'Новобранець Туману';
-      if (lvl < 6) return 'Дозорний Околиць';
-      if (lvl < 10) return 'Вартовий Бастіону';
-      if (lvl < 15) return 'Клинок Світанку';
-      if (lvl < 22) return 'Магістр Ефіру';
-      return 'Легенда Першого Маяка';
+      if (lvl < 5) return 'Новобранець Туману';
+      if (lvl < 10) return 'Дозорний Межі';
+      if (lvl < 15) return 'Вартовий Іскри';
+      if (lvl < 25) return 'Клинок Бастіону';
+      if (lvl < 40) return 'Магістр Ефіру';
+      if (lvl < 60) return 'Хранитель Маяка';
+      if (lvl < 80) return 'Архітектор Світла';
+      if (lvl < 100) return 'Володар Цитаделі';
+      return 'Легенда Вічного Бастіону';
     }
 
     function isDebuffActive() {
@@ -1267,12 +1316,11 @@
       const now = Date.now();
       const today = getLocalDateKey();
 
-      // Пасивна регенерація HP від Лазарету
+      // Пасивна регенерація HP від Лазарету + талант Живе Полум'я
       const elapsedHours = (now - (state.lastRegenTs || now)) / 3600000;
       if (elapsedHours >= 0.05) {
         const infLvl = state.buildings.infirmary || 0;
-        const flameTalent = state.talents.t_a1 || 0;
-        const ratePerHour = (2 + infLvl) * (1 + flameTalent * 0.2);
+        const ratePerHour = (2 + infLvl) * (1 + tr('ta_2') * 0.2);
         const healed = Math.floor(elapsedHours * ratePerHour);
         if (healed > 0) {
           state.hp = Math.min(getMaxHp(), state.hp + healed);
@@ -1280,20 +1328,33 @@
         }
       }
 
-      // Перехід на нову календарну добу
+      // Новий день
       if (state.daily.date !== today) {
         const yesterday = getLocalDateKey(new Date(now - 86400000));
-        if (state.lastActiveDate === yesterday && state.daily.uniqueHabits.length > 0) {
+        if (state.lastActiveDate === yesterday && state.daily.uniqueHabits.length >= 3) {
           state.streak += 1;
+          const goldMult = 1 + tr('tf_1') * 0.1;
+          const streakGold = Math.round((10 + state.streak * 2) * goldMult);
+          state.gold += streakGold;
+          if (state.streak % 7 === 0) {
+            state.gold += 100 + tr('tf_6') * 20;
+            state.ether += 5;
+            state.sparks += 1;
+          }
+          if (state.streak % 30 === 0) {
+            state.gold += 500;
+            state.ether += 20;
+          }
         } else if (state.lastActiveDate !== today) {
           state.streak = 0;
         }
 
-        // Ранкові ОД від Ефірного Маяка
+        // Ранкові ОД від Ефірного Маяка + Золотий податок Лавки
         const beaconLvl = state.buildings.beacon || 1;
-        const beaconTalent = state.talents.t_a3 || 0;
-        const morningOd = beaconLvl + beaconTalent;
+        const morningOd = (1 + Math.ceil(beaconLvl / 2)) + Math.ceil(tr('ta_4') / 2);
+        const shopGold = (state.buildings.shop || 0) * 2;
         state.od += morningOd;
+        state.gold += shopGold;
 
         state.daily = {
           date: today,
@@ -1301,11 +1362,11 @@
           statCounts: { STR: 0, DEX: 0, CON: 0, ETH: 0, WIL: 0, CHA: 0 },
           impulses: 0,
           slainEnemies: [],
-          completedHabitNames: []
+          completedHabitNames: [],
+          harmonyCombatUsed: false
         };
         state.contractsByBelt = {};
 
-        // Очищення простроченого пророцтва
         if (state.activeProphecy && state.activeProphecy.dateFor !== today) {
           state.activeProphecy = null;
         }
@@ -1323,16 +1384,17 @@
 
     function addGlobalXp(amount, applyArchiveMultiplier = true) {
       const archLvl = state.buildings.archive || 0;
-      const mult = applyArchiveMultiplier ? (1 + archLvl * 0.05) : 1;
+      const mult = applyArchiveMultiplier ? (1 + archLvl * 0.04 + tr('ta_3') * 0.05) : 1;
       const finalXp = Math.max(1, Math.round(amount * mult));
       state.xp += finalXp;
-      let req = state.level * 100;
+      let req = 100 + state.level * 25;
       while (state.xp >= req) {
         state.xp -= req;
         state.level += 1;
         state.hp = getMaxHp();
+        if (state.level % 5 === 0) state.ether += 5;
         showToast(`🎉 Новий рівень Вартового: ${state.level}! HP відновлено!`);
-        req = state.level * 100;
+        req = 100 + state.level * 25;
       }
     }
 
@@ -1340,7 +1402,7 @@
       const st = state.stats[statKey];
       if (!st) return;
       st.xp += amount;
-      let req = st.level * 10;
+      let req = 10 + st.level * 5;
       while (st.xp >= req) {
         st.xp -= req;
         st.level += 1;
@@ -1363,21 +1425,24 @@
       state.lastActiveDate = today;
       state.habitCooldowns[h.id] = now + h.cdHours * 3600000;
 
-      // Ресурси та XP
+      // Талант Конденсація (шанс на +1 Кристал Ефіру)
+      const bonusCrystal = Math.random() < (tr('te_1') * 0.1) ? 1 : 0;
+      const gainedEther = h.ether + bonusCrystal;
+
       state.od += h.od;
-      state.ether += h.ether;
+      state.ether += gainedEther;
       addStatXp(h.stat, 1);
       addGlobalXp(10, true);
 
-      // Лікування від закриття звички (5% + 2% за рівень Лазарету + талант)
       const isFirstToday = !state.daily.uniqueHabits.includes(h.id);
       if (isFirstToday) {
         state.daily.uniqueHabits.push(h.id);
         const infLvl = state.buildings.infirmary || 0;
-        const bloodTalent = state.talents.t_b1 || 0;
-        const healPct = 0.05 + infLvl * 0.02 + bloodTalent * 0.03;
-        const healAmt = Math.max(1, Math.round(getMaxHp() * healPct));
+        const healPct = 0.05 + infLvl * 0.02 + tr('tb_5') * 0.03;
+        const healAmt = Math.max(1, Math.round(getMaxHp() * healPct)) + (h.extraHeal || 0);
         state.hp = Math.min(getMaxHp(), state.hp + healAmt);
+      } else if (h.extraHeal) {
+        state.hp = Math.min(getMaxHp(), state.hp + h.extraHeal);
       }
 
       state.daily.statCounts[h.stat] = (state.daily.statCounts[h.stat] || 0) + 1;
@@ -1386,7 +1451,6 @@
       }
       state.globalStats.totalHabitsCompleted += 1;
 
-      // Зняття дебафу «Тінь Сумніву»
       if (isDebuffActive()) {
         state.debuff.habitsLeft -= 1;
         if (state.debuff.habitsLeft <= 0) {
@@ -1395,8 +1459,7 @@
         }
       }
 
-      // Перевірка Пророцтва («Шепіт із Туману»)
-      let prophecyFulfilledMsg = '';
+      let prophecyMsg = '';
       if (
         state.activeProphecy &&
         !state.activeProphecy.fulfilled &&
@@ -1406,16 +1469,16 @@
         state.activeProphecy.fulfilled = true;
         if (state.streak >= 3 || state.activeProphecy.rewardType === 'spark') {
           state.sparks += 1;
-          prophecyFulfilledMsg = ' | 🔮 Пророцтво збулося: +1 Іскра Волі!';
+          prophecyMsg = ' | 🔮 Пророцтво збулося: +1 Іскра!';
         } else {
           state.ether += 2;
-          prophecyFulfilledMsg = ' | 🔮 Пророцтво збулося: +2 Ефіру!';
+          prophecyMsg = ' | 🔮 Пророцтво збулося: +2 Ефіру!';
         }
       }
 
       saveState();
       renderAll();
-      showToast(`✅ ${h.name}: +${h.od} ОД, +${h.ether} Еф${prophecyFulfilledMsg}`);
+      showToast(`✅ ${h.name}: +${h.od} ОД, +${gainedEther} Еф${prophecyMsg}`);
     }
 
     function resistImpulse() {
@@ -1435,20 +1498,22 @@
     }
 
     function openRelapseModal() {
+      const baseHours = Math.max(8, 24 - tr('tb_3') * 2);
+      const reducedHours = Math.max(6, Math.round(baseHours * (2 / 3)));
       openModal(`
         <div class="modal-header">
           <span class="modal-title c-crimson">⚠️ Фіксація зриву</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="margin-bottom:10px;">
-          Зрив обнулить поточну серію днів, забере 25% ОД і накладе дебаф <strong>«Тінь Сумніву» (-2 до кидків d20)</strong> на 24 години.
+          Зрив обнулить серію днів, забере частину ОД і накладе дебаф <strong>«Тінь Сумніву» (-2 до кидків d20)</strong> на ${baseHours} год (або 3 звички).
         </div>
         <div class="card card-gold" style="padding:11px; margin-bottom:12px;">
           <div style="font-size:13px; font-weight:700; color:var(--gold); margin-bottom:5px;">
             🗡️ Вирок Внутрішньому Демону (бонус за усвідомленість)
           </div>
           <div class="tiny-muted" style="margin-bottom:8px;">
-            Якщо назвеш конкретну причину зриву, наставник винесе вирок тіні, а тривалість дебафу скоротиться з <strong>24 год до 16 год</strong> (і з 3 до 2 звичок).
+            Якщо назвеш конкретну причину зриву, наставник винесе вирок тіні, а дебаф скоротиться до <strong>${reducedHours} год</strong> (і до <strong>2 звичок</strong>).
           </div>
           <input id="relapse-reason-input" type="text" class="dark-input" placeholder="Що збило з ритму? (необов'язково, 1-2 слова)" maxlength="80" />
         </div>
@@ -1465,10 +1530,22 @@
       const hasReason = reason.length > 0;
 
       state.streak = 0;
-      state.od = Math.floor(state.od * 0.75);
+      const lossRatio = Math.max(0.10, 0.25 - tr('ta_8') * 0.03);
+      state.od = Math.floor(state.od * (1 - lossRatio));
       state.globalStats.totalRelapses += 1;
 
-      const durationHours = hasReason ? 16 : 24;
+      // Лікування активних Босів при зриві (15% мінус бонус Лазарету)
+      const infLvl = state.buildings.infirmary || 0;
+      const bossHealPct = Math.max(0.08, 0.15 - Math.floor(infLvl / 5) * 0.015);
+      Object.keys(state.bossHpByBelt).forEach(bId => {
+        const belt = BELTS_DEF.find(b => b.id == bId);
+        if (belt && state.bossHpByBelt[bId] < belt.boss.hp) {
+          state.bossHpByBelt[bId] = Math.min(belt.boss.hp, state.bossHpByBelt[bId] + Math.round(belt.boss.hp * bossHealPct));
+        }
+      });
+
+      const baseHours = Math.max(8, 24 - tr('tb_3') * 2);
+      const durationHours = hasReason ? Math.max(6, Math.round(baseHours * (2 / 3))) : baseHours;
       const habitsReq = hasReason ? 2 : 3;
 
       state.debuff = {
@@ -1482,11 +1559,10 @@
 
       if (!hasReason) {
         closeModal();
-        showToast('🌑 Тінь Сумніву накладена на 24 години.');
+        showToast(`🌑 Тінь Сумніву накладена на ${durationHours} годин.`);
         return;
       }
 
-      // Показуємо стан завантаження вироку від Gemini
       openModal(`
         <div class="modal-header">
           <span class="modal-title c-gold">🗡️ Вирок Внутрішньому Демону</span>
@@ -1511,7 +1587,7 @@
           <span class="modal-title c-gold">🗡️ Вирок: ${escapeHtml(verdict.demonName)}</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
-        <div class="tiny-muted">Тригер: <strong>${escapeHtml(reason)}</strong> • Дебаф скорочено до <strong>16 год / 2 звички</strong></div>
+        <div class="tiny-muted">Тригер: <strong>${escapeHtml(reason)}</strong> • Дебаф скорочено до <strong>${durationHours} год / 2 звички</strong></div>
         <div class="scroll-box">${escapeHtml(verdict.verdictText)}</div>
         <button class="btn btn-teal btn-block" onclick="closeModal()">Прийняти удар і повернутися в стрій</button>
       `);
@@ -1555,7 +1631,6 @@
         const lvl = state.stats[k]?.level || 1;
         const xp = state.stats[k]?.xp || 0;
         const todayCount = state.daily.statCounts[k] || 0;
-        // Пріоритет: найменший рівень, потім найменший XP, потім найменше дій сьогодні
         const score = lvl * 10000 + xp * 100 + todayCount;
         if (score < bestScore) {
           bestScore = score;
@@ -1627,16 +1702,15 @@
         hasDebuff: isDebuffActive()
       });
 
-      // Fallback на випадок офлайну
       const fallbackTarget = candidateHabits[Math.floor(Math.random() * candidateHabits.length)];
       const chronicleText = apiData?.chronicleText ||
         `Ще один день минув під куполом Ефірного Бастіону. Вартовий зміцнив стіни дисципліною (виконано справ: ${state.daily.uniqueHabits.length}, відбито імпульсів: ${state.daily.impulses}), не дозволивши сірій імлі поглинути вогнище. Вугілля в жаровні тліє рівним бірюзовим світлом, готуючи табір до світанку.`;
 
-      let targetHabit = candidateHabits.find(h => h.id === apiData?.targetHabitId) || fallbackTarget;
+      const targetHabit = candidateHabits.find(h => h.id === apiData?.targetHabitId) || fallbackTarget;
       const prophecyText = apiData?.prophecyText ||
         `Туман шепоче про незавершену справу біля стін табору. Якщо завтра ти виконаєш «${targetHabit.name}», Ефір віддячить тобі силою.`;
 
-      // Нараховуємо рівно +1 XP у найменш прокачану характеристику (без множників)
+      // +1 XP у найменш прокачану характеристику (без множників)
       const weakestStat = getLeastTrainedStat();
       addStatXp(weakestStat, 1);
 
@@ -1753,8 +1827,8 @@
        6. БАСТІОН, КОНТРАКТИ ТА ПОКРОКОВИЙ БІЙ D20
        ========================================================================= */
     function getBuildingUpgradeCost(b, currentLvl) {
-      const discount = (state.talents.t_a2 || 0) * 0.05;
-      const raw = b.baseCost + currentLvl * 4;
+      const discount = tr('ta_1') * 0.05;
+      const raw = 3 + currentLvl * 2;
       return Math.max(2, Math.round(raw * (1 - discount)));
     }
 
@@ -1774,11 +1848,18 @@
       const nextLvl = cur + 1;
       state.buildings[buildingId] = nextLvl;
       addGlobalXp(15, true);
+
+      // Талант Кешбек Зодчого
+      let cashbackMsg = '';
+      if (Math.random() < (tr('ta_5') * 0.15)) {
+        state.ether += 2;
+        cashbackMsg = ' (+2 Еф кешбек Зодчого!)';
+      }
+
       saveState();
       renderAll();
-      showToast(`🏰 ${b.name} покращено до рівня ${nextLvl}!`);
+      showToast(`🏰 ${b.name} покращено до рівня ${nextLvl}!${cashbackMsg}`);
 
-      // Перевірка на відкриття Таємного Сувою Архіву (5, 10, 15, 20, 25)
       if (nextLvl % 5 === 0) {
         await unlockBuildingScroll(buildingId, nextLvl);
       }
@@ -1786,8 +1867,12 @@
 
     function generateContractsForBelt(beltId) {
       const belt = BELTS_DEF.find(b => b.id === beltId) || BELTS_DEF[0];
+      const archLvl = state.buildings.archive || 0;
+      const slotsCount = archLvl >= 15 ? 5 : (archLvl >= 5 ? 4 : 3);
+      const beaconBonusEther = Math.floor((state.buildings.beacon || 1) / 5);
+
       const list = [];
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < slotsCount; i++) {
         const baseName = belt.enemies[Math.floor(Math.random() * belt.enemies.length)];
         const mut = MUTATIONS[Math.floor(Math.random() * MUTATIONS.length)];
         const odCost = belt.odMin + Math.floor(Math.random() * (belt.odMax - belt.odMin + 1));
@@ -1795,13 +1880,16 @@
         const atk = belt.enemyAtk[0] + Math.floor(Math.random() * (belt.enemyAtk[1] - belt.enemyAtk[0] + 1)) + mut.atkBonus;
         const ac = belt.enemyAc[0] + Math.floor(Math.random() * (belt.enemyAc[1] - belt.enemyAc[0] + 1)) + mut.acBonus;
         const gold = Math.round((belt.baseGold[0] + Math.floor(Math.random() * (belt.baseGold[1] - belt.baseGold[0] + 1))) * mut.goldMult);
-        const ether = belt.baseEther + (mut.extraEther || 0);
+        const ether = belt.baseEther + beaconBonusEther + (mut.extraEther || 0);
 
         list.push({
           uid: `${beltId}_${Date.now()}_${i}`,
-          name: `${mut.prefix} ${baseName}`,
+          name: mut.prefix === 'Звичайний' ? baseName : `${mut.prefix} ${baseName}`,
           mutDesc: mut.desc,
-          ignoreAc: mut.prefix === 'Тіньовий' ? 2 : 0,
+          ignoreAc: mut.ignoreAc || 0,
+          poison: mut.poison || 0,
+          dmgMult: mut.dmgMult || 1.0,
+          isMutated: mut.prefix !== 'Звичайний',
           odCost,
           hp,
           maxHp: hp,
@@ -1817,9 +1905,16 @@
       saveState();
     }
 
+    function getEffectiveOdCost(baseOd) {
+      const marchReduction = tr('tt_1') >= 5 ? 2 : (tr('tt_1') >= 2 ? 1 : 0);
+      const harmonyReduction = isHarmonyActive() ? 2 : 0;
+      return Math.max(2, baseOd - marchReduction - harmonyReduction);
+    }
+
     function rerollCurrentBelt() {
       const shopLvl = state.buildings.shop || 0;
-      const cost = Math.max(5, Math.round(20 * (1 - shopLvl * 0.02)));
+      const discount = shopLvl * 0.015 + tr('tf_2') * 0.04;
+      const cost = Math.max(4, Math.round(20 * (1 - discount)) - tr('tf_7') * 2);
       if (state.gold < cost) {
         showToast(`Потрібно ${cost} Золота для оновлення дошки`);
         return;
@@ -1836,19 +1931,32 @@
         showToast('Здоров’я на нулі! Віднови HP звичками або зіллям.');
         return;
       }
-      if (state.od < enemyObj.odCost) {
-        showToast(`Недостатньо ОД (потрібно ${enemyObj.odCost} ОД)`);
+      const realOdCost = getEffectiveOdCost(enemyObj.odCost);
+      if (state.od < realOdCost) {
+        showToast(`Недостатньо ОД (потрібно ${realOdCost} ОД)`);
         return;
       }
-      state.od -= enemyObj.odCost;
+      state.od -= realOdCost;
+
+      // Позначка використання гармонії у вечірньому бою
+      const harmonyUsedNow = isHarmonyActive() && !state.daily.harmonyCombatUsed;
+      if (harmonyUsedNow) state.daily.harmonyCombatUsed = true;
+
       saveState();
       renderHud();
 
+      const freeRerolls = tr('te_2') >= 5 ? 2 : (tr('te_2') >= 1 ? 1 : 0);
+
       activeCombat = {
         enemy: JSON.parse(JSON.stringify(enemyObj)),
+        paidOd: realOdCost,
+        round: 1,
         log: [`⚔️ Початок сутички: <strong>${escapeHtml(enemyObj.name)}</strong> (HP: ${enemyObj.hp}, AC: ${enemyObj.ac})!`],
         shieldActive: false,
-        freeRerollAvailable: (state.talents.t_e1 || 0) > 0,
+        advRuneActive: false,
+        oilActive: false,
+        poisonTicks: 0,
+        freeRerollsLeft: freeRerolls,
         secondWindUsed: false,
         canRerollLastAttack: false
       };
@@ -1864,15 +1972,20 @@
       const e = activeCombat.enemy;
 
       if (isReroll) {
-        if (activeCombat.freeRerollAvailable) {
-          activeCombat.freeRerollAvailable = false;
+        if (activeCombat.freeRerollsLeft > 0) {
+          activeCombat.freeRerollsLeft -= 1;
           activeCombat.log.unshift('🔮 Талант «Передбачення Туману»: безкоштовний перекид!');
         } else if (state.sparks > 0) {
-          const saveChance = (state.talents.t_e2 || 0) * 0.1;
+          const saveChance = tr('te_4') * 0.1;
           if (Math.random() >= saveChance) {
             state.sparks -= 1;
           } else {
             activeCombat.log.unshift('✨ Талант «Економія Іскор» зберіг Іскру!');
+          }
+          if (tr('te_7') > 0) {
+            const sparkHeal = tr('te_7') * 3;
+            state.hp = Math.min(getMaxHp(), state.hp + sparkHeal);
+            activeCombat.log.unshift(`💚 «Спалах Іскри» відновлює +${sparkHeal} HP!`);
           }
         } else {
           return;
@@ -1880,17 +1993,42 @@
       }
 
       activeCombat.canRerollLastAttack = false;
-      const d20 = rollD20();
-      const totalAtk = d20 + getPlayerAtkBonus();
 
-      if (d20 === 20 || (d20 > 1 && totalAtk >= e.ac)) {
-        const baseDmg = Math.floor(Math.random() * 8) + 1 + getPlayerDmgBonus();
-        const dmg = d20 === 20 ? baseDmg * 2 : baseDmg;
+      let d20 = rollD20();
+      let rollNote = `${d20}`;
+      if (activeCombat.advRuneActive) {
+        const d20b = rollD20();
+        activeCombat.advRuneActive = false;
+        d20 = Math.max(d20, d20b);
+        rollNote = `2d20: ${rollNote}/${d20b} → ${d20}`;
+      } else if (d20 === 1 && Math.random() < (tr('tf_5') * 0.1)) {
+        d20 = rollD20();
+        rollNote = `1 → Щаслива Кістка: ${d20}`;
+      }
+
+      const firstRoundBonus = activeCombat.round === 1 ? (tr('tt_3') + tr('tk_7')) : 0;
+      const mutBonus = e.isMutated ? tr('tt_2') : 0;
+      const oilBonus = activeCombat.oilActive ? 3 : 0;
+      const totalAtk = d20 + getPlayerAtkBonus() + firstRoundBonus + mutBonus + oilBonus;
+
+      const effectiveEnemyAc = Math.max(5, e.ac - tr('tk_4'));
+      const critThreshold = Math.max(17, 20 - Math.floor(tr('tk_2') / 2));
+      const isCrit = d20 >= critThreshold && d20 > 1;
+
+      if (isCrit || (d20 > 1 && totalAtk >= effectiveEnemyAc)) {
+        const baseDmg = Math.floor(Math.random() * 8) + 1 + getPlayerDmgBonus() + (activeCombat.round === 1 ? tr('tk_7') * 2 : 0) + (e.isBoss ? tr('ta_6') * 2 : 0);
+        const critMult = 2.0 + tr('tk_3') * 0.1;
+        let dmg = isCrit ? Math.round(baseDmg * critMult) : baseDmg;
+        if (e.hp < e.maxHp * 0.35 && tr('tk_8') > 0) {
+          dmg = Math.round(dmg * (1 + tr('tk_8') * 0.15));
+        }
         e.hp = Math.max(0, e.hp - dmg);
-        activeCombat.log.unshift(`🗡️ Кидок d20: <strong>${d20}</strong> (разом ${totalAtk} проти AC ${e.ac}) — ${d20 === 20 ? 'КРИТ! ' : ''}завдано <strong class="c-teal">${dmg}</strong> шкоди!`);
+        if (e.isBoss) state.bossHpByBelt[state.selectedBelt] = e.hp;
+
+        activeCombat.log.unshift(`🗡️ Кидок (${rollNote}) + модифікатори = <strong>${totalAtk}</strong> проти AC ${effectiveEnemyAc} — ${isCrit ? 'КРИТ! ' : ''}завдано <strong class="c-teal">${dmg}</strong> шкоди!`);
       } else {
-        activeCombat.log.unshift(`💨 Кидок d20: <strong>${d20}</strong> (разом ${totalAtk} проти AC ${e.ac}) — Промах!`);
-        if (!isReroll && (activeCombat.freeRerollAvailable || state.sparks > 0)) {
+        activeCombat.log.unshift(`💨 Кидок (${rollNote}) + модифікатори = <strong>${totalAtk}</strong> проти AC ${effectiveEnemyAc} — Промах!`);
+        if (!isReroll && (activeCombat.freeRerollsLeft > 0 || state.sparks > 0)) {
           activeCombat.canRerollLastAttack = true;
           saveState();
           renderHud();
@@ -1913,12 +2051,18 @@
         showToast('Потрібен 1 Кристал Ефіру');
         return;
       }
-      state.ether -= 1;
+      if (Math.random() >= (tr('te_5') * 0.1)) {
+        state.ether -= 1;
+      } else {
+        activeCombat.log.unshift('✨ «Потік Концентрації» зберіг Кристал Ефіру!');
+      }
+
       activeCombat.canRerollLastAttack = false;
       const ethLvl = state.stats.ETH?.level || 1;
-      const resTalent = (state.talents.t_e3 || 0) * 2;
-      const dmg = 6 + ethLvl * 2 + resTalent;
+      const dmg = 6 + ethLvl * 2 + tr('te_3') * 3;
       activeCombat.enemy.hp = Math.max(0, activeCombat.enemy.hp - dmg);
+      if (activeCombat.enemy.isBoss) state.bossHpByBelt[state.selectedBelt] = activeCombat.enemy.hp;
+
       activeCombat.log.unshift(`⚡ <strong>Ефірний удар</strong> прошиває броню на <strong class="c-purple">${dmg}</strong> чистої шкоди!`);
 
       if (activeCombat.enemy.hp <= 0) {
@@ -1932,23 +2076,42 @@
       if (!activeCombat) return;
       activeCombat.canRerollLastAttack = false;
       activeCombat.shieldActive = true;
-      const healTalent = (state.talents.t_t2 || 0) * 2;
+      const healTalent = tr('tt_5') * 2;
       if (healTalent > 0) {
         state.hp = Math.min(getMaxHp(), state.hp + healTalent);
       }
-      activeCombat.log.unshift(`🛡️ Ти підняв <strong>Ефірний щит</strong> (+4 AC до наступного удару${healTalent ? `, +${healTalent} HP` : ''}).`);
+      const totalShieldAc = 3 + tr('te_6');
+      activeCombat.log.unshift(`🛡️ Піднято <strong>Ефірний щит</strong> (+${totalShieldAc} AC до удару ворога${healTalent ? `, +${healTalent} HP` : ''}).`);
       combatEnemyTurn();
     }
 
-    function combatUsePotion(potionId) {
+    function combatUseItem(itemId) {
       if (!activeCombat) return;
-      if ((state.potions[potionId] || 0) <= 0) return;
-      const p = POTIONS_DEF.find(x => x.id === potionId);
-      state.potions[potionId] -= 1;
-      const healAmt = Math.round(getMaxHp() * p.healPct);
-      state.hp = Math.min(getMaxHp(), state.hp + healAmt);
-      if (potionId === 'large_potion') state.wounded = false;
-      activeCombat.log.unshift(`🧪 Випито «${p.name}»: відновлено <strong class="c-teal">+${healAmt} HP</strong>.`);
+      if ((state.inventory[itemId] || 0) <= 0) return;
+
+      const savePotionChance = tr('tf_4') * 0.08;
+      if ((itemId === 'small_potion' || itemId === 'large_potion') && Math.random() < savePotionChance) {
+        activeCombat.log.unshift('🧪 «Алхімічна Економія» зберегла склянку зілля!');
+      } else {
+        state.inventory[itemId] -= 1;
+      }
+
+      if (itemId === 'small_potion') {
+        const healAmt = Math.round(getMaxHp() * 0.5);
+        state.hp = Math.min(getMaxHp(), state.hp + healAmt);
+        activeCombat.log.unshift(`🧪 Мала склянка Ефіру: <strong class="c-teal">+${healAmt} HP</strong>.`);
+      } else if (itemId === 'large_potion') {
+        state.hp = getMaxHp();
+        state.woundedUntil = 0;
+        activeCombat.log.unshift(`🧪 Велика склянка Ефіру: <strong class="c-teal">HP відновлено на 100%</strong>!`);
+      } else if (itemId === 'adv_rune') {
+        activeCombat.advRuneActive = true;
+        activeCombat.log.unshift(`🔮 Активовано <strong>Руну Переваги (2d20)</strong> на наступну атаку!`);
+      } else if (itemId === 'ether_oil') {
+        activeCombat.oilActive = true;
+        activeCombat.log.unshift(`⚗️ Клинок змащено <strong>Ефірною Олією</strong> (+3 до всіх кидків атаки у цьому бою)!`);
+      }
+
       saveState();
       renderHud();
       renderCombatModal();
@@ -1956,40 +2119,70 @@
 
     function combatEnemyTurn() {
       const e = activeCombat.enemy;
-      const playerAc = getPlayerAc() - (e.ignoreAc || 0) + (activeCombat.shieldActive ? 4 : 0);
+      const shieldBonus = activeCombat.shieldActive ? (3 + tr('te_6')) : 0;
+      const playerAc = getPlayerAc() - (e.ignoreAc || 0) + shieldBonus;
       activeCombat.shieldActive = false;
 
       const d20 = rollD20();
       const total = d20 + e.atk;
       if (d20 === 20 || (d20 > 1 && total >= playerAc)) {
-        const dmg = Math.max(2, Math.floor(Math.random() * 6) + 2 + Math.floor(e.atk / 2));
+        const rawDmg = Math.max(2, Math.round((Math.floor(Math.random() * 6) + 2 + Math.floor(e.atk / 2)) * (e.dmgMult || 1)));
+        const dmg = Math.max(1, rawDmg - tr('tb_6'));
         state.hp = Math.max(0, state.hp - dmg);
-        activeCombat.log.unshift(`🩸 Ворог атакує (d20: ${d20} -> ${total} проти AC ${playerAc}) і завдає <strong class="c-crimson">${dmg}</strong> шкоди!`);
+        if (e.poison) activeCombat.poisonTicks = 2;
 
-        // Талант «Друге Дихання»
-        const swRank = state.talents.t_b2 || 0;
-        if (swRank > 0 && !activeCombat.secondWindUsed && state.hp > 0 && state.hp < getMaxHp() * 0.3) {
+        activeCombat.log.unshift(`🩸 Ворог влучає (d20: ${d20} → ${total} проти AC ${playerAc}) і завдає <strong class="c-crimson">${dmg}</strong> шкоди!`);
+
+        const swRank = tr('tb_4');
+        if (swRank > 0 && !activeCombat.secondWindUsed && state.hp > 0 && state.hp < getMaxHp() * 0.25) {
           activeCombat.secondWindUsed = true;
-          const swHeal = Math.max(2, Math.round(getMaxHp() * (swRank * 0.05)));
+          const swHeal = Math.max(2, Math.round(getMaxHp() * (swRank * 0.06)));
           state.hp = Math.min(getMaxHp(), state.hp + swHeal);
           activeCombat.log.unshift(`💚 Спрацювало <strong>Друге Дихання</strong>: +${swHeal} HP!`);
         }
       } else {
-        activeCombat.log.unshift(`🛡️ Ворог промахнувся (d20: ${d20} -> ${total} проти AC ${playerAc})!`);
+        activeCombat.log.unshift(`🛡️ Ворог промахнувся (d20: ${d20} → ${total} проти AC ${playerAc})!`);
+        if (tr('tk_6') > 0) {
+          const riposte = tr('tk_6') * 3;
+          e.hp = Math.max(0, e.hp - riposte);
+          if (e.isBoss) state.bossHpByBelt[state.selectedBelt] = e.hp;
+          activeCombat.log.unshift(`⚡ <strong>Контрудар Вартового</strong> завдає ворогу <strong class="c-teal">${riposte}</strong> шкоди!`);
+          if (e.hp <= 0) {
+            finishCombatVictory();
+            return;
+          }
+        }
       }
 
+      // Отрута наприкінці ходу
+      if (activeCombat.poisonTicks > 0 && state.hp > 0) {
+        activeCombat.poisonTicks -= 1;
+        const pDmg = Math.max(1, (e.poison || 2) - tr('tb_7'));
+        state.hp = Math.max(0, state.hp - pDmg);
+        activeCombat.log.unshift(`☠️ Отрута забирає ${pDmg} HP.`);
+      }
+
+      activeCombat.round += 1;
+
       if (state.hp <= 0) {
-        state.hp = Math.max(1, Math.round(getMaxHp() * 0.15));
-        state.wounded = true;
+        const keepPct = 0.25 + tr('tb_8') * 0.04;
+        state.hp = Math.max(1, Math.round(getMaxHp() * keepPct));
+        const woundHours = Math.max(1.5, 4 - Math.floor((state.buildings.infirmary || 0) / 5) * 0.5 - tr('tb_3') * 0.3);
+        state.woundedUntil = Date.now() + woundHours * 3600000;
+
+        // Повернення частини ОД (талант Холодний Відступ)
+        const refundOd = Math.floor((activeCombat.paidOd || 0) * (tr('tt_8') * 0.1));
+        state.od += refundOd;
+
         saveState();
         renderAll();
         openModal(`
           <div class="modal-header">
-            <span class="modal-title c-crimson">💀 Відступ із поля бою</span>
+            <span class="modal-title c-crimson">💀 Тактичний відступ</span>
             <button class="icon-btn" onclick="closeModal()">✕</button>
           </div>
           <div class="tiny-muted" style="margin-bottom:12px;">
-            Ворог виявився сильнішим. Ти відступив під захист Маяка з 15% HP та статусом <strong>«Поранення»</strong>. Віднови сили звичками та прокачай Кузню!
+            Ти відступив під захист Маяка з ${Math.round(keepPct * 100)}% HP та легким статусом <strong>«Поранення» (-1 до атаки)</strong>. ${refundOd ? `Повернуто ${refundOd} ОД. ` : ''}Прогрес HP Боса збережено для наступної спроби!
           </div>
           <button class="btn btn-ghost btn-block" onclick="closeModal()">Повернутися в Бастіон</button>
         `);
@@ -2004,10 +2197,17 @@
 
     function finishCombatVictory() {
       const e = activeCombat.enemy;
-      const goldMult = 1 + (state.talents.t_t3 || 0) * 0.1;
-      const goldWon = Math.round(e.gold * goldMult);
+      const goldMult = 1 + tr('tt_4') * 0.1;
+      const luckyChest = Math.random() < (tr('tf_3') * 0.1) ? 15 : 0;
+      const goldWon = Math.round(e.gold * goldMult) + luckyChest;
 
-      state.ether += e.ether;
+      const extraEther = Math.random() < (tr('te_8') * 0.1) ? 1 : 0;
+      const etherWon = e.ether + extraEther;
+
+      const extraSpark = Math.random() < (tr('tf_8') * 0.05) ? 1 : 0;
+      state.sparks += extraSpark;
+
+      state.ether += etherWon;
       state.gold += goldWon;
       state.globalStats.totalBattlesWon += 1;
       if (!state.daily.slainEnemies.includes(e.name)) {
@@ -2017,6 +2217,7 @@
 
       if (e.isBoss) {
         state.defeatedBosses[state.selectedBelt] = true;
+        delete state.bossHpByBelt[state.selectedBelt];
       } else {
         const list = state.contractsByBelt[state.selectedBelt] || [];
         state.contractsByBelt[state.selectedBelt] = list.filter(x => x.uid !== e.uid);
@@ -2037,7 +2238,7 @@
         <div class="card card-teal" style="margin-bottom:12px;">
           <div style="font-weight:800; font-size:15px; margin-bottom:6px;">Здолано: ${escapeHtml(e.name)}</div>
           <div class="tiny-muted">
-            Трофеї: <strong class="c-teal">+${e.ether} Ефіру</strong> • <strong class="c-gold">+${goldWon} Золота</strong> • <strong>+${e.xp} XP</strong>
+            Трофеї: <strong class="c-teal">+${etherWon} Ефіру</strong> • <strong class="c-gold">+${goldWon} Золота</strong>${extraSpark ? ' • <strong class="c-purple">+1 Іскра</strong>' : ''} • <strong>+${e.xp} XP</strong>
           </div>
         </div>
         <button class="btn btn-teal btn-block" onclick="closeModal()">Забрати нагороду</button>
@@ -2069,7 +2270,7 @@
 
         ${canReroll ? `
           <button class="btn btn-gold btn-block" style="margin-bottom:8px;" onclick="combatPlayerAttack(true)">
-            🎲 Перекид промаху (${activeCombat.freeRerollAvailable ? 'Безкоштовно' : '1 Іскра'})
+            🎲 Перекид промаху (${activeCombat.freeRerollsLeft > 0 ? `Безкоштовно: ${activeCombat.freeRerollsLeft}` : '1 Іскра'})
           </button>
         ` : ''}
 
@@ -2081,8 +2282,16 @@
           <button class="btn btn-ghost" onclick="combatUseEtherStrike()" ${state.ether < 1 ? 'disabled' : ''}>
             ⚡ Ефірний удар (1 Еф)
           </button>
-          <button class="btn btn-ghost" onclick="combatUsePotion('small_potion')" ${(state.potions.small_potion || 0) <= 0 ? 'disabled' : ''}>
-            🧪 Мале зілля (${state.potions.small_potion || 0})
+          <button class="btn btn-ghost" onclick="combatUseItem('small_potion')" ${(state.inventory.small_potion || 0) <= 0 ? 'disabled' : ''}>
+            🧪 Мале зілля (${state.inventory.small_potion || 0})
+          </button>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-ghost btn-sm" onclick="combatUseItem('adv_rune')" ${(state.inventory.adv_rune || 0) <= 0 || activeCombat.advRuneActive ? 'disabled' : ''}>
+            🔮 Руна 2d20 (${state.inventory.adv_rune || 0})
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="combatUseItem('ether_oil')" ${(state.inventory.ether_oil || 0) <= 0 || activeCombat.oilActive ? 'disabled' : ''}>
+            ⚗️ Ефірна Олія (${state.inventory.ether_oil || 0})
           </button>
         </div>
       `);
@@ -2108,14 +2317,14 @@
       const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / maxHp) * 100)));
       document.getElementById('hud-hp-fill').style.width = `${hpPct}%`;
 
-      const xpPct = Math.min(100, Math.round((state.xp / (state.level * 100)) * 100));
+      const reqXp = 100 + state.level * 25;
+      const xpPct = Math.min(100, Math.round((state.xp / reqXp) * 100));
       document.getElementById('hud-xp-fill').style.width = `${xpPct}%`;
     }
 
     function renderDiscipline() {
       const today = getLocalDateKey();
 
-      // Дебаф банер
       const debuffEl = document.getElementById('debuff-banner');
       if (isDebuffActive()) {
         const hrsLeft = Math.max(1, Math.ceil((state.debuff.expiresAt - Date.now()) / 3600000));
@@ -2130,7 +2339,6 @@
         debuffEl.style.display = 'none';
       }
 
-      // Пророцтво банер («Шепіт із Туману»)
       const propEl = document.getElementById('prophecy-banner');
       const p = state.activeProphecy;
       if (p && p.dateFor === today && !p.fulfilled) {
@@ -2146,12 +2354,10 @@
         propEl.style.display = 'none';
       }
 
-      // Кнопка імпульсів
       const impBtn = document.getElementById('btn-impulse');
       impBtn.disabled = state.daily.impulses >= 5;
       document.getElementById('impulse-counter').textContent = `Імпульсів сьогодні: ${state.daily.impulses}/5`;
 
-      // Картка Вечірньої Хроніки (21:00)
       const chronBtn = document.getElementById('btn-chronicle');
       const chronBadge = document.getElementById('chronicle-status-badge');
       if (state.lastChronicleDate === today) {
@@ -2168,14 +2374,13 @@
         chronBtn.textContent = `🔒 Вогнище розпалиться о 21:00 (через ${getTimeUntilEveningText()})`;
       }
 
-      // Щит туману та Гармонія
       const uniqueCount = state.daily.uniqueHabits.length;
       document.getElementById('shield-count').textContent = `${uniqueCount} / 13`;
       const activeStatsCount = Object.values(state.daily.statCounts).filter(c => c > 0).length;
-      document.getElementById('harmony-text').textContent =
-        `Гармонія Вартового: закрито ${activeStatsCount}/3 різних характеристик сьогодні.`;
+      document.getElementById('harmony-text').innerHTML = activeStatsCount >= 3
+        ? `<span class="c-teal">✨ Гармонія Вартового активна (${activeStatsCount}/3): контракти -2 ОД та +2 до атаки!</span>`
+        : `Гармонія Вартового: закрито ${activeStatsCount}/3 різних характеристик сьогодні.`;
 
-      // Список звичок
       const now = Date.now();
       const listEl = document.getElementById('habits-list');
       listEl.innerHTML = HABITS_DEF.map(h => {
@@ -2213,7 +2418,7 @@
 
       const selEl = document.getElementById('belt-selector');
       selEl.innerHTML = BELTS_DEF.map(b => {
-        const locked = beaconLvl < b.reqBeacon;
+        const locked = beaconLvl < b.reqBeacon || state.level < b.reqHero;
         return `
           <button class="pill-tab ${state.selectedBelt === b.id ? 'active' : ''}" onclick="selectBelt(${b.id})">
             ${locked ? '🔒 ' : ''}Пояс ${b.id}
@@ -2223,27 +2428,30 @@
 
       const belt = BELTS_DEF.find(b => b.id === state.selectedBelt) || BELTS_DEF[0];
       const lockedByBeacon = beaconLvl < belt.reqBeacon;
+      const lockedByHero = state.level < belt.reqHero;
       const lockedByShield = shieldCount < belt.reqShield;
 
       const shopLvl = state.buildings.shop || 0;
-      const rerollCost = Math.max(5, Math.round(20 * (1 - shopLvl * 0.02)));
+      const discount = shopLvl * 0.015 + tr('tf_2') * 0.04;
+      const rerollCost = Math.max(4, Math.round(20 * (1 - discount)) - tr('tf_7') * 2);
       document.getElementById('btn-reroll-contracts').textContent = `🔄 Оновити (${rerollCost} Зол)`;
 
       document.getElementById('belt-info-card').innerHTML = `
         <div style="font-weight:800; font-size:15px; margin-bottom:4px;">${belt.name}</div>
         <div class="tiny-muted">
-          Вимоги: Маяк Рів. <strong>${belt.reqBeacon}</strong> (у тебе ${beaconLvl}) • Щит Туману: <strong>${belt.reqShield}</strong> справ сьогодні (у тебе ${shieldCount})
+          Вимоги: Маяк <strong>${belt.reqBeacon}</strong> (${beaconLvl}) • Герой <strong>${belt.reqHero}</strong> (${state.level}) • Щит Туману: <strong>${belt.reqShield}</strong> справ (${shieldCount})
         </div>
       `;
 
-      if (lockedByBeacon || lockedByShield) {
+      if (lockedByBeacon || lockedByHero || lockedByShield) {
         document.getElementById('boss-card-container').innerHTML = '';
         document.getElementById('contracts-list').innerHTML = `
           <div class="card card-crimson">
             <div style="font-weight:700; margin-bottom:4px;">🔒 Доступ у цей Пояс закритий</div>
             <div class="tiny-muted">
               ${lockedByBeacon ? `Покращ Ефірний Маяк до рівня ${belt.reqBeacon}. ` : ''}
-              ${lockedByShield ? `Закрий щонайменше ${belt.reqShield} реальні звички сьогодні, щоб розвіяти імлу.` : ''}
+              ${lockedByHero ? `Досягни ${belt.reqHero}-го загального рівня Вартового. ` : ''}
+              ${lockedByShield ? `Закрий щонайменше ${belt.reqShield} унікальні звички сьогодні.` : ''}
             </div>
           </div>
         `;
@@ -2254,13 +2462,13 @@
         generateContractsForBelt(belt.id);
       }
 
-      // Бос поясу
-      const bossDefeated = !!state.defeatedBosses[belt.id];
+      const savedBossHp = state.bossHpByBelt[belt.id] ?? belt.boss.hp;
+      const bossOdReal = getEffectiveOdCost(belt.bossOd);
       const bossObj = {
         uid: `boss_${belt.id}`,
         name: belt.boss.name,
         odCost: belt.bossOd,
-        hp: belt.boss.hp,
+        hp: savedBossHp,
         maxHp: belt.boss.hp,
         atk: belt.boss.atk,
         ac: belt.boss.ac,
@@ -2273,40 +2481,43 @@
       document.getElementById('boss-card-container').innerHTML = `
         <div class="card card-gold">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <span class="prophecy-badge">${bossDefeated ? '✅ БОСА ПОВТОРНО ДОСТУПНО' : '👑 БОС ПОЯСУ'}</span>
+            <span class="prophecy-badge">${state.defeatedBosses[belt.id] ? '✅ БОСА ЗДОЛАНО (ПОВТОРНИЙ ВИКЛИК)' : '👑 БОС РЕГІОНУ'}</span>
             <span class="lvl-badge">AC ${belt.boss.ac}</span>
           </div>
           <div style="font-weight:800; font-size:16px; margin-bottom:4px;">${belt.boss.name}</div>
           <div class="tiny-muted" style="margin-bottom:10px;">
-            HP: ${belt.boss.hp} / ${belt.boss.hp} • Нагорода: <strong class="c-teal">+${belt.boss.ether} Еф</strong>, <strong class="c-gold">+${belt.boss.gold} Зол</strong>
+            HP: ${savedBossHp} / ${belt.boss.hp} • Нагорода: <strong class="c-teal">+${belt.boss.ether} Еф</strong>, <strong class="c-gold">+${belt.boss.gold} Зол</strong>
           </div>
           <button class="btn btn-gold btn-block" onclick='startCombat(${JSON.stringify(bossObj)})'>
-            ⚔️ Кинути виклик Босу (${belt.bossOd} ОД)
+            ⚔️ Кинути виклик Босу (${bossOdReal} ОД)
           </button>
         </div>
       `;
 
       const contracts = state.contractsByBelt[belt.id] || [];
-      document.getElementById('contracts-list').innerHTML = contracts.map(c => `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="font-size:15px;">${escapeHtml(c.name)}</strong>
-            <span class="lvl-badge">AC ${c.ac}</span>
+      document.getElementById('contracts-list').innerHTML = contracts.map(c => {
+        const realOd = getEffectiveOdCost(c.odCost);
+        return `
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="font-size:15px;">${escapeHtml(c.name)}</strong>
+              <span class="lvl-badge">AC ${c.ac}</span>
+            </div>
+            <div class="tiny-muted" style="margin-bottom:8px;">
+              HP: ${c.hp} • Атака: +${c.atk} • ${escapeHtml(c.mutDesc)}
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; margin-bottom:10px;">
+              <span class="tiny-muted">Нагорода:</span>
+              <span>
+                <strong class="c-teal">+${c.ether} Еф</strong> • <strong class="c-gold">+${c.gold} Зол</strong> • +${c.xp} XP
+              </span>
+            </div>
+            <button class="btn btn-teal btn-block" onclick='startCombat(${JSON.stringify(c)})'>
+              Вирушити на контракт (${realOd} ОД)
+            </button>
           </div>
-          <div class="tiny-muted" style="margin-bottom:8px;">
-            HP: ${c.hp} • Атака: +${c.atk} • ${escapeHtml(c.mutDesc)}
-          </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; margin-bottom:10px;">
-            <span class="tiny-muted">Нагорода:</span>
-            <span>
-              <strong class="c-teal">+${c.ether} Еф</strong> • <strong class="c-gold">+${c.gold} Зол</strong> • +${c.xp} XP
-            </span>
-          </div>
-          <button class="btn btn-teal btn-block" onclick='startCombat(${JSON.stringify(c)})'>
-            Вирушити на контракт (${c.odCost} ОД)
-          </button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     function selectBelt(beltId) {
@@ -2321,8 +2532,6 @@
         const cur = state.buildings[b.id] || 0;
         const isMax = cur >= b.maxLvl;
         const cost = getBuildingUpgradeCost(b, cur);
-
-        // Перевірка, чи є нерозшифровані сувої на вже досягнутих рівнях (5, 10, 15, 20, 25)
         const pendingScrollLvl = [5, 10, 15, 20, 25].find(lvl => cur >= lvl && !state.unlockedLore[`${b.id}_${lvl}`]);
 
         return `
@@ -2346,12 +2555,13 @@
     }
 
     function renderCharacter() {
-      document.getElementById('char-total-xp').textContent = `XP: ${state.xp} / ${state.level * 100}`;
+      const reqXp = 100 + state.level * 25;
+      document.getElementById('char-total-xp').textContent = `XP: ${state.xp} / ${reqXp}`;
       const gridEl = document.getElementById('stats-grid');
       gridEl.innerHTML = Object.keys(STAT_META).map(k => {
         const m = STAT_META[k];
         const st = state.stats[k] || { level: 1, xp: 0 };
-        const req = st.level * 10;
+        const req = 10 + st.level * 5;
         return `
           <div class="stat-card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -2365,23 +2575,27 @@
       }).join('');
 
       const shopLvl = state.buildings.shop || 0;
+      const discount = shopLvl * 0.015 + tr('tf_2') * 0.04;
       const invEl = document.getElementById('inventory-list');
-      invEl.innerHTML = POTIONS_DEF.map(p => {
-        const unlocked = shopLvl >= p.reqShop;
-        const count = state.potions[p.id] || 0;
+      invEl.innerHTML = SHOP_ITEMS_DEF.map(item => {
+        const unlocked = shopLvl >= item.reqShop;
+        const count = state.inventory[item.id] || 0;
+        const realCost = Math.max(5, Math.round(item.cost * (1 - discount)));
+        const canUseOutside = ['small_potion', 'large_potion', 'od_conc', 'cleanse_seal'].includes(item.id);
+
         return `
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <strong style="font-size:14px;">🧪 ${p.name}</strong>
+              <strong style="font-size:14px;">${item.name}</strong>
               <span class="lvl-badge">У сумці: ${count}</span>
             </div>
-            <div class="tiny-muted" style="margin-bottom:8px;">${p.desc}</div>
+            <div class="tiny-muted" style="margin-bottom:8px;">${item.desc}</div>
             <div class="grid-2">
-              <button class="btn btn-gold btn-sm" onclick="buyPotion('${p.id}')" ${!unlocked ? 'disabled' : ''}>
-                ${unlocked ? `Купити (${p.cost} Зол)` : `Потрібна Лавка Рів. ${p.reqShop}`}
+              <button class="btn btn-gold btn-sm" onclick="buyShopItem('${item.id}', ${realCost})" ${!unlocked ? 'disabled' : ''}>
+                ${unlocked ? `Купити (${realCost} Зол)` : `Потрібна Лавка Рів. ${item.reqShop}`}
               </button>
-              <button class="btn btn-teal btn-sm" onclick="drinkPotionOutside('${p.id}')" ${count <= 0 ? 'disabled' : ''}>
-                Випити зараз
+              <button class="btn btn-teal btn-sm" onclick="useItemOutside('${item.id}')" ${count <= 0 || !canUseOutside ? 'disabled' : ''}>
+                ${canUseOutside ? 'Застосувати' : 'Тільки в бою'}
               </button>
             </div>
           </div>
@@ -2389,30 +2603,40 @@
       }).join('');
     }
 
-    function buyPotion(potionId) {
-      const p = POTIONS_DEF.find(x => x.id === potionId);
-      if (!p) return;
-      if (state.gold < p.cost) {
-        showToast(`Недостатньо Золота (потрібно ${p.cost})`);
+    function buyShopItem(itemId, realCost) {
+      if (state.gold < realCost) {
+        showToast(`Недостатньо Золота (потрібно ${realCost})`);
         return;
       }
-      state.gold -= p.cost;
-      state.potions[potionId] = (state.potions[potionId] || 0) + 1;
+      state.gold -= realCost;
+      state.inventory[itemId] = (state.inventory[itemId] || 0) + 1;
       saveState();
       renderAll();
-      showToast(`🧪 Придбано: ${p.name}`);
+      showToast('🛍️ Товар придбано у Лавці!');
     }
 
-    function drinkPotionOutside(potionId) {
-      if ((state.potions[potionId] || 0) <= 0) return;
-      const p = POTIONS_DEF.find(x => x.id === potionId);
-      state.potions[potionId] -= 1;
-      const healAmt = Math.round(getMaxHp() * p.healPct);
-      state.hp = Math.min(getMaxHp(), state.hp + healAmt);
-      if (potionId === 'large_potion') state.wounded = false;
+    function useItemOutside(itemId) {
+      if ((state.inventory[itemId] || 0) <= 0) return;
+      state.inventory[itemId] -= 1;
+
+      if (itemId === 'small_potion') {
+        const healAmt = Math.round(getMaxHp() * 0.5);
+        state.hp = Math.min(getMaxHp(), state.hp + healAmt);
+        showToast(`💚 Відновлено +${healAmt} HP`);
+      } else if (itemId === 'large_potion') {
+        state.hp = getMaxHp();
+        state.woundedUntil = 0;
+        showToast('💚 Здоров’я відновлено на 100%, Поранення знято!');
+      } else if (itemId === 'od_conc') {
+        state.od += 5;
+        showToast('⚡ Отримано +5 Очок Дії!');
+      } else if (itemId === 'cleanse_seal') {
+        state.debuff.active = false;
+        showToast('✨ Печатка Очищення розсіяла Тінь Сумніву!');
+      }
+
       saveState();
       renderAll();
-      showToast(`💚 Відновлено +${healAmt} HP`);
     }
 
     function getAvailableTalentPoints() {
@@ -2423,7 +2647,7 @@
 
     function renderTalents() {
       const pts = getAvailableTalentPoints();
-      document.getElementById('talent-points-badge').textContent = `Очок талантів: ${pts}`;
+      document.getElementById('talent-points-badge').textContent = `Очок: ${pts}`;
 
       const brEl = document.getElementById('talent-branches');
       brEl.innerHTML = Object.keys(TALENTS_DEF).map(key => `
@@ -2436,25 +2660,30 @@
       document.getElementById('talents-list').innerHTML = branch.items.map(t => {
         const cur = state.talents[t.id] || 0;
         const isMax = cur >= t.maxRank;
+        let dotsHtml = '<div class="rank-dots">';
+        for (let i = 1; i <= t.maxRank; i++) {
+          dotsHtml += `<div class="rank-dot ${i <= cur ? 'filled' : ''}"></div>`;
+        }
+        dotsHtml += '</div>';
+
         return `
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
               <strong style="font-size:14.5px;">${t.name}</strong>
               <span class="lvl-badge">Ранг ${cur} / ${t.maxRank}</span>
             </div>
-            <div class="tiny-muted" style="margin-bottom:8px;">${t.desc}</div>
-            <button class="btn ${isMax || pts <= 0 ? 'btn-ghost' : 'btn-teal'} btn-block btn-sm"
+            <div class="tiny-muted">${t.desc}</div>
+            ${dotsHtml}
+            <button class="btn ${isMax || pts <= 0 ? 'btn-ghost' : 'btn-teal'} btn-block btn-sm" style="margin-top:9px;"
               onclick="upgradeTalent('${t.id}', ${t.maxRank})" ${isMax || pts <= 0 ? 'disabled' : ''}>
-              ${isMax ? 'Максимум' : (pts > 0 ? 'Вивчити талант (1 очко)' : 'Немає вільних очок (даються за рівень)')}
+              ${isMax ? 'Максимальний ранг' : (pts > 0 ? 'Вивчити талант (1 очко)' : 'Немає вільних очок')}
             </button>
           </div>
         `;
       }).join('');
 
-      // Рендер Книги Бастіону
       renderBastionBook();
 
-      // Поле URL та статистика
       const urlInput = document.getElementById('gas-url-input');
       if (document.activeElement !== urlInput) {
         urlInput.value = state.gasUrl || '';
@@ -2643,13 +2872,13 @@
     function openHelpModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.5)</span>
+          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.5.1)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="line-height:1.55;">
-          <p><strong>1. Вдень («Дисципліна»):</strong> натискай <em>«Виконано»</em> біля реальних звичок. Це дає Очки Дії (ОД), Кристали Ефіру та лікує HP.</p>
-          <p><strong>2. Будівництво («Бастіон»):</strong> за Кристали Ефіру покращуй 5 будівель. На кожному 5-му рівні (5, 10, 15, 20, 25) відкривається <strong>Таємний Сувій Архіву</strong>.</p>
-          <p><strong>3. Бої («Контракти»):</strong> витрачай ОД на вилазки в Пояси Туману. Покрокові бої йдуть на кубику <strong>d20</strong>. Промах можна перекинути за <strong>Іскру Волі</strong>.</p>
+          <p><strong>1. Вдень («Дисципліна»):</strong> натискай <em>«Виконано»</em> біля реальних звичок. Закриття 3 різних характеристик вмикає <strong>Гармонію Вартового</strong> (-2 ОД на контракти та +2 до атаки).</p>
+          <p><strong>2. Будівництво («Бастіон»):</strong> за Кристали Ефіру покращуй 5 споруд до 25 рівня. На рівнях 5, 10, 15, 20, 25 відкриваються <strong>Таємні Сувої Архіву</strong>.</p>
+          <p><strong>3. Бої («Контракти»):</strong> покрокові бої на кубику <strong>d20</strong>. Промах можна перекинути за <strong>Іскру Волі</strong>, а в Лавці можна купити Руну 2d20 та Ефірну Олію.</p>
           <p><strong>4. Увечері після 21:00:</strong> відкривається <strong>Хроніка Вечірнього Вогнища</strong> — запис дня від Gemini, пророцтво на завтра та <strong>+1 XP</strong> у найменш прокачану характеристику.</p>
         </div>
         <button class="btn btn-teal btn-block" style="margin-top:8px;" onclick="closeModal()">Зрозуміло</button>
@@ -2659,7 +2888,7 @@
     function openDebugModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title">🛠 Інструменти та Тестування (v1.5)</span>
+          <span class="modal-title">🛠 Інструменти та Тестування (v1.5.1)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
@@ -2691,7 +2920,7 @@
     function debugFullHeal() {
       state.hp = getMaxHp();
       state.debuff.active = false;
-      state.wounded = false;
+      state.woundedUntil = 0;
       saveState();
       renderAll();
       showToast('💚 Здоров’я відновлено, дебафи знято');
@@ -2711,7 +2940,7 @@
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="margin-bottom:12px;">
-          Це обнулить усі ресурси, рівні, будівлі, таланти та хроніки на цьому пристрої. Кнопка підтвердження розблокується через 5 секунд.
+          Це обнулить усі ресурси, рівні, будівлі, 48 талантів та хроніки на цьому пристрої. Кнопка підтвердження розблокується через 5 секунд.
         </div>
         <button id="btn-confirm-reset" class="btn btn-crimson-solid btn-block" disabled onclick="executeFullReset()">
           Зачекайте 5 сек...
@@ -2784,21 +3013,17 @@
       renderTalents();
     }
 
-    // Ініціалізація при запуску
     window.addEventListener('DOMContentLoaded', () => {
       renderAll();
 
-      // Автоматичний тижневий бекап (раз на 7 днів)
       if (state.gasUrl && Date.now() - (state.lastBackupTs || 0) > 7 * 86400000) {
         triggerCloudBackup('auto');
       }
 
-      // Оновлення таймерів раз на хвилину
       setInterval(() => {
         renderDiscipline();
       }, 60000);
 
-      // Реєстрація Service Worker
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
