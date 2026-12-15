@@ -2744,7 +2744,7 @@
             <div class="tiny-muted">${escapeHtml(c.chronicleText.slice(0, 120))}...</div>
           </div>
         `).join('');
-      } else if (currentBookTab === 'lore') {
+  } else if (currentBookTab === 'lore') {
         const items = [];
         BUILDINGS_DEF.forEach(b => {
           [5, 10, 15, 20, 25].forEach(lvl => {
@@ -2752,10 +2752,13 @@
             const unlocked = state.unlockedLore[key];
             if (unlocked) {
               items.push(`
-                <div class="card card-gold" onclick='openSavedScroll("${key}")'>
-                  <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
-                    <strong style="font-size:13.5px; color:var(--gold);">📜 ${escapeHtml(unlocked.title)}</strong>
-                    <span class="lvl-badge">${b.name} Рів.${lvl}</span>
+                <div class="card card-gold" onclick='openSavedScroll("${key}")' style="cursor:pointer;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                    <span class="prophecy-badge" style="font-size:11px;">${b.icon} ${b.name} • Рів. ${lvl}</span>
+                    <span class="tiny-muted">Читати ›</span>
+                  </div>
+                  <div style="font-weight:800; font-size:15px; color:var(--gold); line-height:1.35; margin-bottom:4px;">
+                    📜 ${escapeHtml(unlocked.title)}
                   </div>
                   <div class="tiny-muted">Натисни, щоб перечитати сувій</div>
                 </div>
@@ -2763,9 +2766,9 @@
             } else {
               items.push(`
                 <div class="card" style="opacity:0.55; padding:10px 14px;">
-                  <div style="display:flex; justify-content:space-between;">
-                    <span class="tiny-muted">🔒 Запечатаний сувій</span>
-                    <span class="tiny-muted">${b.name} • Рів. ${lvl}</span>
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                    <span class="tiny-muted" style="white-space:nowrap;">🔒 Запечатаний сувій</span>
+                    <span class="tiny-muted" style="text-align:right;">${b.name} • Рів. ${lvl}</span>
                   </div>
                 </div>
               `);
