@@ -1,11 +1,10 @@
-const CACHE_NAME = 'ether-bastion-v1.0.1';
+const CACHE_NAME = 'ether-bastion-v1.5.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json'
 ];
 
-// Встановлення та кешування базових файлів
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -15,7 +14,6 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Активація та видалення застарілих кешів
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -29,9 +27,8 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Перехоплення запитів: спочатку кеш (Offline-First), при наявності мережі — фонове оновлення
 self.addEventListener('fetch', (event) => {
-  // Ігноруємо POST-запити (наприклад, відправку бекапу в Google Apps Script)
+  // Усі POST-запити (бекапи та запити до Gemini API) йдуть напряму в мережу без кешування
   if (event.request.method !== 'GET') return;
 
   event.respondWith(
