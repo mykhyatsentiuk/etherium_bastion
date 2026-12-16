@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ефірний Бастіон v1.5.1</title>
+  <title>Ефірний Бастіон v1.6.0</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
@@ -40,7 +40,7 @@
       user-select: none;
     }
 
-    input, textarea {
+    input, textarea, select {
       user-select: text;
       -webkit-user-select: text;
     }
@@ -55,15 +55,15 @@
       overflow-x: hidden;
     }
 
-    /* TOP HUD */
+    /* TOP HUD — зміщено нижче для iPhone Dynamic Island / статус-бару */
     .top-hud {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(0, 0, 0, 0.92);
+      background: rgba(0, 0, 0, 0.94);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      padding: calc(var(--safe-top) + 6px) 14px 10px 14px;
+      padding: calc(var(--safe-top) + 22px) 14px 10px 14px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
@@ -80,6 +80,7 @@
       align-items: center;
       gap: 8px;
       min-width: 0;
+      cursor: pointer;
     }
 
     .lvl-badge {
@@ -93,16 +94,16 @@
       white-space: nowrap;
     }
 
-   .rank-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.2;
-  color: var(--text-main);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
+    .rank-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text-main);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
 
     .hud-actions {
       display: flex;
@@ -199,8 +200,8 @@
 
     .xp-bar-track {
       width: 100%;
-      height: 3px;
-      background: rgba(255,255,255,0.05);
+      height: 4px;
+      background: rgba(255,255,255,0.06);
       border-radius: 999px;
       overflow: hidden;
       margin-top: 5px;
@@ -387,6 +388,16 @@
       border-radius: 999px;
     }
 
+    .custom-badge {
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(167, 139, 250, 0.15);
+      color: var(--purple);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
     .habit-meta {
       font-size: 12px;
       color: var(--text-muted);
@@ -398,6 +409,19 @@
 
     .stat-tag {
       font-weight: 700;
+    }
+
+    .del-habit-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 14px;
+      padding: 4px 6px;
+      cursor: pointer;
+    }
+
+    .del-habit-btn:active {
+      color: var(--crimson);
     }
 
     /* PILLS / SUBTABS */
@@ -444,6 +468,14 @@
 
     .dark-input:focus {
       border-color: var(--teal);
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
     }
 
     /* BOTTOM NAV */
@@ -546,7 +578,7 @@
     /* TOAST */
     .toast {
       position: fixed;
-      top: calc(var(--safe-top) + 12px);
+      top: calc(var(--safe-top) + 24px);
       left: 50%;
       transform: translateX(-50%) translateY(-20px);
       z-index: 100;
@@ -621,6 +653,25 @@
     .rank-dot.filled {
       background: var(--teal);
     }
+
+    .rank-row-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      background: #0e0e10;
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .rank-row-item.current {
+      border-color: var(--teal);
+      background: rgba(45, 212, 191, 0.1);
+    }
+    .rank-row-item.passed {
+      opacity: 0.55;
+    }
   </style>
 </head>
 <body>
@@ -631,7 +682,7 @@
   <!-- TOP HUD -->
   <header class="top-hud">
     <div class="hud-top-row">
-      <div class="rank-group">
+      <div class="rank-group" onclick="openRankRoadmapModal()" title="Натисни, щоб переглянути шкалу рангів">
         <span id="hud-lvl" class="lvl-badge">Рів. 1</span>
         <span id="hud-rank" class="rank-title">Новобранець Туману</span>
       </div>
@@ -663,7 +714,7 @@
 
     <div class="hp-row">
       <span>Здоров'я: <strong id="hud-hp" class="c-teal">54 / 54</strong></span>
-      <span>AC: <strong id="hud-ac">11</strong></span>
+      <span>AC: <strong id="hud-ac">10</strong></span>
     </div>
     <div class="hp-bar-track">
       <div id="hud-hp-fill" class="hp-bar-fill" style="width: 100%;"></div>
@@ -688,7 +739,7 @@
         <button class="btn btn-crimson" onclick="openRelapseModal()">Зрив</button>
       </div>
 
-      <!-- ВЕЧІРНЯ ХРОНІКА ВОГНИЩА (v1.5) -->
+      <!-- ВЕЧІРНЯ ХРОНІКА ВОГНИЩА -->
       <div id="chronicle-card" class="card card-teal">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
           <strong style="font-size:14px;">🕯️ Хроніка Вечірнього Вогнища</strong>
@@ -705,7 +756,7 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <span style="font-size:13.5px; font-weight:700;">Щит Туману (унікальних справ сьогодні):</span>
-          <strong id="shield-count" class="c-teal">0 / 14</strong>
+          <strong id="shield-count" class="c-teal">0 / 12</strong>
         </div>
         <div id="harmony-text" class="tiny-muted">
           Гармонія Вартового: закрито 0/3 різних характеристик сьогодні.
@@ -713,8 +764,11 @@
       </div>
 
       <div class="section-header">
-        <span class="section-title">Щоденні звички</span>
-        <span id="impulse-counter" class="section-sub">Імпульсів сьогодні: 0/5</span>
+        <div>
+          <div class="section-title">Щоденні справи</div>
+          <div id="impulse-counter" class="section-sub">Імпульсів сьогодні: 0/5</div>
+        </div>
+        <button class="btn btn-teal btn-sm" onclick="openAddHabitModal()">+ Своя справа</button>
       </div>
 
       <div id="habits-list"></div>
@@ -746,9 +800,27 @@
 
     <!-- TAB 4: ПЕРСОНАЖ -->
     <section id="tab-character" class="tab-view">
-      <div class="section-header" style="margin-top:2px;">
+      <!-- КЛІКАБЕЛЬНА ПАНЕЛЬ РАНГУ ТА ПРОГРЕСУ -->
+      <div class="card card-teal" onclick="openRankRoadmapModal()" style="cursor:pointer; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div>
+            <div class="tiny-muted" style="text-transform:uppercase; letter-spacing:0.5px;">Поточний титул Вартового</div>
+            <div id="char-rank-title" style="font-size:17px; font-weight:800; color:var(--teal); margin-top:2px;">Новобранець Туману</div>
+          </div>
+          <span id="char-lvl-badge" class="lvl-badge">Рівень 1</span>
+        </div>
+        <div class="hp-row" style="margin-bottom:4px;">
+          <span id="char-total-xp" class="tiny-muted">Досвід: 0 / 450 XP</span>
+          <span id="char-next-rank-hint" class="tiny-muted" style="color:var(--gold); font-weight:700;">Шкала рангів ›</span>
+        </div>
+        <div class="xp-bar-track" style="height:6px; margin-top:0;">
+          <div id="char-xp-fill" class="xp-bar-fill" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="section-header" style="margin-top:4px;">
         <span class="section-title">Характеристики Вартового</span>
-        <span id="char-total-xp" class="section-sub">XP: 0 / 125</span>
+        <span class="section-sub">6 базових перків</span>
       </div>
       <div id="stats-grid" class="grid-2" style="margin-bottom:14px;"></div>
 
@@ -765,10 +837,13 @@
         <span class="section-title">Дерево Талантів (6 гілок • 48 вузлів)</span>
         <span id="talent-points-badge" class="lvl-badge">Очок: 0</span>
       </div>
+      <div class="tiny-muted" style="margin-bottom:8px;">
+        Перші 3 таланти кожної гілки доступні зі старту. Глибші вузли відкриваються з ростом Рівня Вартового та Ефірного Маяка.
+      </div>
       <div id="talent-branches" class="pill-tabs"></div>
       <div id="talents-list"></div>
 
-      <!-- КНИГА БАСТІОНУ (v1.5) -->
+      <!-- КНИГА БАСТІОНУ -->
       <div class="section-header" style="margin-top:18px;">
         <span class="section-title">📖 Книга Бастіону</span>
         <span id="lore-progress-badge" class="section-sub">Сувої: 0/25</span>
@@ -843,9 +918,10 @@
 
   <script>
     /* =========================================================================
-       1. КОНСТАНТИ ТА ПОВНА КАНОНІЧНА СПЕЦИФІКАЦІЯ (v1.5.1)
+       1. КОНСТАНТИ ТА ПОВНА КАНОНІЧНА СПЕЦИФІКАЦІЯ (v1.6.0)
        ========================================================================= */
     const STORAGE_KEY = 'ether_bastion_save_v1';
+    const IMPULSE_COOLDOWN_MS = 3 * 60 * 1000; // 3 хвилини кулдаун кнопки імпульсу
 
     const STAT_META = {
       STR: { name: 'Міць', color: '#F43F5E', desc: 'Модифікатор ближніх атак (+1 до d20 за рівень), пробивання броні.' },
@@ -856,7 +932,20 @@
       CHA: { name: 'Харизма', color: '#38BDF8', desc: 'Знижки в Лавці та успіх у мирних/соціальних подіях.' }
     };
 
-    const HABITS_DEF = [
+    const RANKS_LADDER = [
+      { minLvl: 1,   title: 'Новобранець Туману' },
+      { minLvl: 5,   title: 'Дозорний Межі' },
+      { minLvl: 10,  title: 'Вартовий Іскри' },
+      { minLvl: 15,  title: 'Клинок Бастіону' },
+      { minLvl: 25,  title: 'Магістр Ефіру' },
+      { minLvl: 40,  title: 'Хранитель Маяка' },
+      { minLvl: 60,  title: 'Архітектор Світла' },
+      { minLvl: 80,  title: 'Володар Цитаделі' },
+      { minLvl: 100, title: 'Легенда Вічного Бастіону' }
+    ];
+
+    /* Прибрано Дубочок (h12) та Цифровий детокс (h13) — замість них додаються власні справи */
+    const BASE_HABITS_DEF = [
       { id: 'h1',  name: 'Вчасний сон', stat: 'WIL', od: 3, ether: 1, cdHours: 20 },
       { id: 'h2',  name: 'Чистка зубів', stat: 'CON', od: 2, ether: 1, cdHours: 8 },
       { id: 'h3',  name: 'Душ / гігієна', stat: 'CON', od: 2, ether: 1, cdHours: 8 },
@@ -868,10 +957,13 @@
       { id: 'h8',  name: 'Водний баланс (норма води)', stat: 'CON', od: 1, ether: 1, cdHours: 1, extraHeal: 2 },
       { id: 'h9',  name: 'Фокус-блок роботи', stat: 'ETH', od: 2, ether: 1, cdHours: 0.75 },
       { id: 'h10', name: 'Порядок на столі / в кімнаті', stat: 'WIL', od: 2, ether: 1, cdHours: 6 },
-      { id: 'h11', name: 'Вечірнє планування завтра', stat: 'DEX', od: 2, ether: 1, cdHours: 18 },
-      { id: 'h12', name: 'Догляд за рослинами (Дубочок)', stat: 'CHA', od: 2, ether: 1, cdHours: 12 },
-      { id: 'h13', name: 'Цифровий детокс перед сном', stat: 'WIL', od: 3, ether: 1, cdHours: 18 }
+      { id: 'h11', name: 'Вечірнє планування завтра', stat: 'DEX', od: 2, ether: 1, cdHours: 18 }
     ];
+
+    function getAllHabits() {
+      const custom = Array.isArray(state.customHabits) ? state.customHabits : [];
+      return [...BASE_HABITS_DEF, ...custom];
+    }
 
     const BUILDINGS_DEF = [
       {
@@ -879,7 +971,7 @@
         name: 'Ефірний Маяк',
         icon: '🗼',
         maxLvl: 25,
-        desc: 'Ранкові ОД (+2..+14), відкриття Поясів Туману та +1 Кристал за контракти кожні 5 рівнів.',
+        desc: 'Ранкові ОД (+2..+14), відкриття Поясів Туману та нових рядів у Дереві Талантів.',
         acts: {
           5: 'Схема лінз перших дозорних та причина згасання зовнішніх веж',
           10: 'Карта підземних ефірних жил, що живлять купол над табором',
@@ -1020,7 +1112,12 @@
       { prefix: 'Несамовитий', desc: '+2 до атаки, +25% Золота', atkBonus: 2, acBonus: -1, hpMult: 1.0, goldMult: 1.25 }
     ];
 
-    /* ПОВНЕ ДЕРЕВО ТАЛАНТІВ: 6 ГІЛОК × 8 ВУЗЛІВ = 48 ТАЛАНТІВ (240 РАНГІВ) */
+    /* ПОВНЕ ДЕРЕВО ТАЛАНТІВ: 6 ГІЛОК × 8 ВУЗЛІВ = 48 ТАЛАНТІВ
+       Індекси 0..2 — відкриті зі старту
+       Індекси 3..4 — відкриваються на Рів. 4 + Маяк 3
+       Індекси 5..6 — відкриваються на Рів. 9 + Маяк 7
+       Індекс 7    — відкривається на Рів. 15 + Маяк 12
+    */
     const TALENTS_DEF = {
       bastion: {
         title: '1. Бастіон',
@@ -1102,7 +1199,6 @@
       }
     };
 
-    /* АСОРТИМЕНТ ЛАВКИ КОНТРАБАНДИСТА (ЗІЛЛЯ ТА РУНИ) */
     const SHOP_ITEMS_DEF = [
       { id: 'small_potion', name: 'Мала склянка Живого Ефіру', reqShop: 1, cost: 25, desc: 'Миттєво відновлює 50% максимального HP (можна в бою).' },
       { id: 'large_potion', name: 'Велика склянка Живого Ефіру', reqShop: 4, cost: 55, desc: 'Відновлює 100% HP та знімає ефект «Поранення».' },
@@ -1126,7 +1222,7 @@
       const stats = {};
       Object.keys(STAT_META).forEach(k => { stats[k] = { level: 1, xp: 0 }; });
       return {
-        version: '1.5.1',
+        version: '1.6.0',
         level: 1,
         xp: 0,
         streak: 0,
@@ -1141,7 +1237,9 @@
         buildings: { beacon: 1, forge: 0, infirmary: 0, archive: 0, shop: 0 },
         talents: {},
         inventory: { small_potion: 0, large_potion: 0, adv_rune: 0, od_conc: 0, cleanse_seal: 0, ether_oil: 0 },
+        customHabits: [],
         habitCooldowns: {},
+        impulseCooldownUntil: 0,
         daily: {
           date: getLocalDateKey(),
           uniqueHabits: [],
@@ -1177,7 +1275,6 @@
       const def = getDefaultState();
       if (!raw || typeof raw !== 'object') return def;
 
-      // Підтримка перенесення старих ключів талантів з v1.5.0 у 48-вузлове дерево v1.5.1
       const legacyMap = {
         t_b1: 'tb_5', t_b2: 'tb_4', t_b3: 'tb_2',
         t_t1: 'tk_1', t_t2: 'tt_5', t_t3: 'tt_4',
@@ -1207,7 +1304,9 @@
         buildings: { ...def.buildings, ...(raw.buildings || {}) },
         talents: migratedTalents,
         inventory: mergedInv,
+        customHabits: Array.isArray(raw.customHabits) ? raw.customHabits : [],
         habitCooldowns: { ...(raw.habitCooldowns || {}) },
+        impulseCooldownUntil: Number(raw.impulseCooldownUntil) || 0,
         daily: {
           ...def.daily,
           ...(raw.daily || {}),
@@ -1227,7 +1326,7 @@
         unlockedLore: (raw.unlockedLore && typeof raw.unlockedLore === 'object') ? raw.unlockedLore : {},
         relapseVerdicts: Array.isArray(raw.relapseVerdicts) ? raw.relapseVerdicts : []
       };
-      s.version = '1.5.1';
+      s.version = '1.6.0';
       return s;
     }
 
@@ -1255,10 +1354,30 @@
     }
 
     /* =========================================================================
-       3. РОЗРАХУНКИ ХАРАКТЕРИСТИК, ТАЛАНТІВ ТА ДНЯ
+       3. РОЗРАХУНКИ ХАРАКТЕРИСТИК, КРИВОЇ ДОСВІДУ, ТАЛАНТІВ ТА ДНЯ
        ========================================================================= */
     function tr(id) {
       return state.talents[id] || 0;
+    }
+
+    /* Сильно сповільнена прогресія рівня персонажа при збереженні базових нагород:
+       Рів. 1 -> 450 XP, Рів. 2 -> 665 XP, Рів. 5 -> 1600 XP, Рів. 10 -> 4050 XP */
+    function getRequiredXp(lvl) {
+      return 300 + lvl * 125 + Math.pow(lvl, 2) * 25;
+    }
+
+    /* Поступове відкриття вузлів у кожній гілці талантів */
+    function getTalentUnlockReq(indexInBranch) {
+      if (indexInBranch < 3) return { reqHero: 1, reqBeacon: 1 };
+      if (indexInBranch < 5) return { reqHero: 4, reqBeacon: 3 };
+      if (indexInBranch < 7) return { reqHero: 9, reqBeacon: 7 };
+      return { reqHero: 15, reqBeacon: 12 };
+    }
+
+    function isTalentUnlocked(indexInBranch) {
+      const req = getTalentUnlockReq(indexInBranch);
+      const beaconLvl = state.buildings.beacon || 1;
+      return state.level >= req.reqHero && beaconLvl >= req.reqBeacon;
     }
 
     function getMaxHp() {
@@ -1295,15 +1414,11 @@
     }
 
     function getRankTitle(lvl) {
-      if (lvl < 5) return 'Новобранець Туману';
-      if (lvl < 10) return 'Дозорний Межі';
-      if (lvl < 15) return 'Вартовий Іскри';
-      if (lvl < 25) return 'Клинок Бастіону';
-      if (lvl < 40) return 'Магістр Ефіру';
-      if (lvl < 60) return 'Хранитель Маяка';
-      if (lvl < 80) return 'Архітектор Світла';
-      if (lvl < 100) return 'Володар Цитаделі';
-      return 'Легенда Вічного Бастіону';
+      let current = RANKS_LADDER[0].title;
+      for (const r of RANKS_LADDER) {
+        if (lvl >= r.minLvl) current = r.title;
+      }
+      return current;
     }
 
     function isDebuffActive() {
@@ -1319,7 +1434,6 @@
       const now = Date.now();
       const today = getLocalDateKey();
 
-      // Пасивна регенерація HP від Лазарету + талант Живе Полум'я
       const elapsedHours = (now - (state.lastRegenTs || now)) / 3600000;
       if (elapsedHours >= 0.05) {
         const infLvl = state.buildings.infirmary || 0;
@@ -1331,7 +1445,6 @@
         }
       }
 
-      // Новий день
       if (state.daily.date !== today) {
         const yesterday = getLocalDateKey(new Date(now - 86400000));
         if (state.lastActiveDate === yesterday && state.daily.uniqueHabits.length >= 3) {
@@ -1352,7 +1465,6 @@
           state.streak = 0;
         }
 
-        // Ранкові ОД від Ефірного Маяка + Золотий податок Лавки
         const beaconLvl = state.buildings.beacon || 1;
         const morningOd = (1 + Math.ceil(beaconLvl / 2)) + Math.ceil(tr('ta_4') / 2);
         const shopGold = (state.buildings.shop || 0) * 2;
@@ -1390,14 +1502,14 @@
       const mult = applyArchiveMultiplier ? (1 + archLvl * 0.04 + tr('ta_3') * 0.05) : 1;
       const finalXp = Math.max(1, Math.round(amount * mult));
       state.xp += finalXp;
-      let req = 100 + state.level * 25;
+      let req = getRequiredXp(state.level);
       while (state.xp >= req) {
         state.xp -= req;
         state.level += 1;
         state.hp = getMaxHp();
         if (state.level % 5 === 0) state.ether += 5;
         showToast(`🎉 Новий рівень Вартового: ${state.level}! HP відновлено!`);
-        req = 100 + state.level * 25;
+        req = getRequiredXp(state.level);
       }
     }
 
@@ -1414,10 +1526,11 @@
     }
 
     /* =========================================================================
-       4. ДИСЦИПЛІНА, ЗВИЧКИ, ПРОРОЦТВА ТА ЗРИВ
+       4. ДИСЦИПЛІНА, КАСТОМНІ СПРАВИ, КУЛДАУН ІМПУЛЬСУ ТА ЗРИВ
        ========================================================================= */
     function completeHabit(habitId) {
-      const h = HABITS_DEF.find(x => x.id === habitId);
+      const allHabits = getAllHabits();
+      const h = allHabits.find(x => x.id === habitId);
       if (!h) return;
 
       const now = Date.now();
@@ -1428,7 +1541,6 @@
       state.lastActiveDate = today;
       state.habitCooldowns[h.id] = now + h.cdHours * 3600000;
 
-      // Талант Конденсація (шанс на +1 Кристал Ефіру)
       const bonusCrystal = Math.random() < (tr('te_1') * 0.1) ? 1 : 0;
       const gainedEther = h.ether + bonusCrystal;
 
@@ -1484,12 +1596,101 @@
       showToast(`✅ ${h.name}: +${h.od} ОД, +${gainedEther} Еф${prophecyMsg}`);
     }
 
+    function openAddHabitModal() {
+      openModal(`
+        <div class="modal-header">
+          <span class="modal-title c-teal">➕ Нова щоденна справа</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div style="margin-bottom:10px;">
+          <label class="form-label">Назва справи</label>
+          <input id="custom-habit-name" type="text" class="dark-input" placeholder="Наприклад: Розтяжка, Англійська 20 хв..." maxlength="48" />
+        </div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="form-label">Характеристика</label>
+            <select id="custom-habit-stat" class="dark-input">
+              <option value="STR">Міць (STR)</option>
+              <option value="DEX">Спритність (DEX)</option>
+              <option value="CON">Гарт (CON)</option>
+              <option value="ETH">Ефір (ETH)</option>
+              <option value="WIL" selected>Воля (WIL)</option>
+              <option value="CHA">Харизма (CHA)</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Кулдаун (перерва)</label>
+            <select id="custom-habit-cd" class="dark-input">
+              <option value="0.5">30 хвилин</option>
+              <option value="1">1 година</option>
+              <option value="2">2 години</option>
+              <option value="4">4 години</option>
+              <option value="6">6 годин</option>
+              <option value="8">8 годин</option>
+              <option value="12" selected>12 годин</option>
+              <option value="18">18 годин</option>
+              <option value="24">24 години</option>
+            </select>
+          </div>
+        </div>
+        <div class="tiny-muted" style="margin-bottom:12px;">
+          Нагорода за виконання: <strong>+2 ОД</strong>, <strong>+1 Кристал Ефіру</strong> та <strong>+1 XP</strong> у вибрану характеристику.
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-ghost" onclick="closeModal()">Скасувати</button>
+          <button class="btn btn-teal" onclick="saveCustomHabit()">Додати справу</button>
+        </div>
+      `);
+    }
+
+    function saveCustomHabit() {
+      const name = document.getElementById('custom-habit-name').value.trim();
+      const stat = document.getElementById('custom-habit-stat').value;
+      const cdHours = parseFloat(document.getElementById('custom-habit-cd').value) || 12;
+
+      if (!name) {
+        showToast('Введи назву справи');
+        return;
+      }
+
+      const newHabit = {
+        id: `custom_${Date.now()}`,
+        name,
+        stat: STAT_META[stat] ? stat : 'WIL',
+        od: 2,
+        ether: 1,
+        cdHours,
+        isCustom: true
+      };
+
+      state.customHabits.push(newHabit);
+      saveState();
+      renderAll();
+      closeModal();
+      showToast(`✅ Справу «${name}» додано!`);
+    }
+
+    function deleteCustomHabit(habitId) {
+      state.customHabits = state.customHabits.filter(h => h.id !== habitId);
+      delete state.habitCooldowns[habitId];
+      saveState();
+      renderAll();
+      showToast('🗑️ Власну справу видалено');
+    }
+
     function resistImpulse() {
+      const now = Date.now();
+      if (now < (state.impulseCooldownUntil || 0)) {
+        const secs = Math.ceil((state.impulseCooldownUntil - now) / 1000);
+        showToast(`⏳ Зачекай ще ${secs} сек перед наступною відміткою`);
+        return;
+      }
       if (state.daily.impulses >= 5) {
         showToast('Ліміт імпульсів на сьогодні вичерпано (5/5)');
         return;
       }
       state.daily.impulses += 1;
+      state.impulseCooldownUntil = now + IMPULSE_COOLDOWN_MS;
       state.od += 3;
       state.sparks += 1;
       state.lastActiveDate = getLocalDateKey();
@@ -1497,7 +1698,34 @@
       addGlobalXp(8, true);
       saveState();
       renderAll();
-      showToast('⚡ Імпульс подолано! +3 ОД та +1 Іскра Волі');
+      showToast('⚡ Імпульс подолано! +3 ОД та +1 Іскра Волі (кулдаун 3 хв)');
+    }
+
+    function updateImpulseButtonState() {
+      const impBtn = document.getElementById('btn-impulse');
+      if (!impBtn) return;
+
+      if (state.daily.impulses >= 5) {
+        impBtn.disabled = true;
+        impBtn.className = 'btn btn-ghost';
+        impBtn.textContent = '⚡ Ліміт імпульсів на сьогодні (5/5)';
+        return;
+      }
+
+      const now = Date.now();
+      const cdUntil = state.impulseCooldownUntil || 0;
+      if (now < cdUntil) {
+        const totalSec = Math.ceil((cdUntil - now) / 1000);
+        const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const secs = String(totalSec % 60).padStart(2, '0');
+        impBtn.disabled = true;
+        impBtn.className = 'btn btn-ghost';
+        impBtn.textContent = `⏳ Відновлення волі (${mins}:${secs})`;
+      } else {
+        impBtn.disabled = false;
+        impBtn.className = 'btn btn-teal';
+        impBtn.textContent = '⚡ Встояв проти імпульсу (+3 ОД, +1 Іскра)';
+      }
     }
 
     function openRelapseModal() {
@@ -1537,7 +1765,6 @@
       state.od = Math.floor(state.od * (1 - lossRatio));
       state.globalStats.totalRelapses += 1;
 
-      // Лікування активних Босів при зриві (15% мінус бонус Лазарету)
       const infLvl = state.buildings.infirmary || 0;
       const bossHealPct = Math.max(0.08, 0.15 - Math.floor(infLvl / 5) * 0.015);
       Object.keys(state.bossHpByBelt).forEach(bId => {
@@ -1597,19 +1824,20 @@
     }
 
     /* =========================================================================
-       5. GEMINI API ІНТЕГРАЦІЯ + ОФЛАЙН FALLBACK (v1.5)
+       5. GEMINI API ІНТЕГРАЦІЯ (GET-ЗАПИТ ДЛЯ IOS) + ОФЛАЙН FALLBACK
        ========================================================================= */
     async function callAppsScriptApi(action, context) {
       if (!state.gasUrl || !navigator.onLine) return null;
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 9000);
+      const timeout = setTimeout(() => controller.abort(), 22000);
 
       try {
-        const res = await fetch(state.gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, context }),
+        const sep = state.gasUrl.includes('?') ? '&' : '?';
+        const queryUrl = `${state.gasUrl}${sep}action=${encodeURIComponent(action)}&context=${encodeURIComponent(JSON.stringify(context))}`;
+
+        const res = await fetch(queryUrl, {
+          method: 'GET',
           signal: controller.signal
         });
         clearTimeout(timeout);
@@ -1686,13 +1914,14 @@
         <div class="tiny-muted">Літописець збирає події твого дня та вслухається в Шепіт Туману...</div>
       `);
 
-      const uncompleted = HABITS_DEF
+      const allHabits = getAllHabits();
+      const uncompleted = allHabits
         .filter(h => !state.daily.uniqueHabits.includes(h.id))
         .map(h => ({ id: h.id, name: h.name }));
 
       const candidateHabits = uncompleted.length > 0
         ? uncompleted
-        : HABITS_DEF.slice(0, 4).map(h => ({ id: h.id, name: h.name }));
+        : allHabits.slice(0, 4).map(h => ({ id: h.id, name: h.name }));
 
       const apiData = await callAppsScriptApi('evening_chronicle', {
         rankTitle: getRankTitle(state.level),
@@ -1713,7 +1942,6 @@
       const prophecyText = apiData?.prophecyText ||
         `Туман шепоче про незавершену справу біля стін табору. Якщо завтра ти виконаєш «${targetHabit.name}», Ефір віддячить тобі силою.`;
 
-      // +1 XP у найменш прокачану характеристику (без множників)
       const weakestStat = getLeastTrainedStat();
       addStatXp(weakestStat, 1);
 
@@ -1827,12 +2055,14 @@
     }
 
     /* =========================================================================
-       6. БАСТІОН, КОНТРАКТИ ТА ПОКРОКОВИЙ БІЙ D20
+       6. БАСТІОН (ПІДВИЩЕНА ВАРТІСТЬ БУДІВЕЛЬ), КОНТРАКТИ ТА БІЙ D20
        ========================================================================= */
+    /* Збільшена вартість будівель під швидший приплив Ефіру:
+       Рів. 0->1: 6 Еф, 1->2: 10 Еф, 5->6: 29 Еф, 10->11: 60 Еф */
     function getBuildingUpgradeCost(b, currentLvl) {
       const discount = tr('ta_1') * 0.05;
-      const raw = 3 + currentLvl * 2;
-      return Math.max(2, Math.round(raw * (1 - discount)));
+      const raw = 6 + currentLvl * 4 + Math.floor(Math.pow(currentLvl, 1.35));
+      return Math.max(4, Math.round(raw * (1 - discount)));
     }
 
     async function upgradeBuilding(buildingId) {
@@ -1852,7 +2082,6 @@
       state.buildings[buildingId] = nextLvl;
       addGlobalXp(15, true);
 
-      // Талант Кешбек Зодчого
       let cashbackMsg = '';
       if (Math.random() < (tr('ta_5') * 0.15)) {
         state.ether += 2;
@@ -1941,7 +2170,6 @@
       }
       state.od -= realOdCost;
 
-      // Позначка використання гармонії у вечірньому бою
       const harmonyUsedNow = isHarmonyActive() && !state.daily.harmonyCombatUsed;
       if (harmonyUsedNow) state.daily.harmonyCombatUsed = true;
 
@@ -2157,7 +2385,6 @@
         }
       }
 
-      // Отрута наприкінці ходу
       if (activeCombat.poisonTicks > 0 && state.hp > 0) {
         activeCombat.poisonTicks -= 1;
         const pDmg = Math.max(1, (e.poison || 2) - tr('tb_7'));
@@ -2173,7 +2400,6 @@
         const woundHours = Math.max(1.5, 4 - Math.floor((state.buildings.infirmary || 0) / 5) * 0.5 - tr('tb_3') * 0.3);
         state.woundedUntil = Date.now() + woundHours * 3600000;
 
-        // Повернення частини ОД (талант Холодний Відступ)
         const refundOd = Math.floor((activeCombat.paidOd || 0) * (tr('tt_8') * 0.1));
         state.od += refundOd;
 
@@ -2320,13 +2546,14 @@
       const hpPct = Math.max(0, Math.min(100, Math.round((state.hp / maxHp) * 100)));
       document.getElementById('hud-hp-fill').style.width = `${hpPct}%`;
 
-      const reqXp = 100 + state.level * 25;
+      const reqXp = getRequiredXp(state.level);
       const xpPct = Math.min(100, Math.round((state.xp / reqXp) * 100));
       document.getElementById('hud-xp-fill').style.width = `${xpPct}%`;
     }
 
     function renderDiscipline() {
       const today = getLocalDateKey();
+      const allHabits = getAllHabits();
 
       const debuffEl = document.getElementById('debuff-banner');
       if (isDebuffActive()) {
@@ -2357,8 +2584,7 @@
         propEl.style.display = 'none';
       }
 
-      const impBtn = document.getElementById('btn-impulse');
-      impBtn.disabled = state.daily.impulses >= 5;
+      updateImpulseButtonState();
       document.getElementById('impulse-counter').textContent = `Імпульсів сьогодні: ${state.daily.impulses}/5`;
 
       const chronBtn = document.getElementById('btn-chronicle');
@@ -2378,7 +2604,7 @@
       }
 
       const uniqueCount = state.daily.uniqueHabits.length;
-      document.getElementById('shield-count').textContent = `${uniqueCount} / 14`;
+      document.getElementById('shield-count').textContent = `${uniqueCount} / ${allHabits.length}`;
       const activeStatsCount = Object.values(state.daily.statCounts).filter(c => c > 0).length;
       document.getElementById('harmony-text').innerHTML = activeStatsCount >= 3
         ? `<span class="c-teal">✨ Гармонія Вартового активна (${activeStatsCount}/3): контракти -2 ОД та +2 до атаки!</span>`
@@ -2386,8 +2612,8 @@
 
       const now = Date.now();
       const listEl = document.getElementById('habits-list');
-      listEl.innerHTML = HABITS_DEF.map(h => {
-        const meta = STAT_META[h.stat];
+      listEl.innerHTML = allHabits.map(h => {
+        const meta = STAT_META[h.stat] || STAT_META.WIL;
         const cdUntil = state.habitCooldowns[h.id] || 0;
         const onCd = now < cdUntil;
         const minsLeft = Math.ceil((cdUntil - now) / 60000);
@@ -2398,18 +2624,23 @@
           <div class="habit-card ${isProphecy ? 'prophecy-target' : ''}">
             <div class="habit-info">
               <div class="habit-name">
-                <span>${h.name}</span>
+                <span>${escapeHtml(h.name)}</span>
+                ${h.isCustom ? '<span class="custom-badge">Своя</span>' : ''}
                 ${isProphecy ? '<span class="prophecy-badge">🔮 Ціль Пророцтва</span>' : ''}
               </div>
               <div class="habit-meta">
                 <span class="stat-tag" style="color:${meta.color};">+1 ${meta.name}</span>
                 <span>+${h.od} ОД</span>
                 <span>+${h.ether} Еф</span>
+                <span>• КД ${h.cdHours}г</span>
               </div>
             </div>
-            <button class="btn ${onCd ? 'btn-ghost' : 'btn-teal'} btn-sm" onclick="completeHabit('${h.id}')" ${onCd ? 'disabled' : ''}>
-              ${onCd ? `⏳ ${cdLabel}` : 'Виконано'}
-            </button>
+            <div style="display:flex; align-items:center; gap:4px;">
+              ${h.isCustom ? `<button class="del-habit-btn" onclick="deleteCustomHabit('${h.id}')" title="Видалити справу">🗑️</button>` : ''}
+              <button class="btn ${onCd ? 'btn-ghost' : 'btn-teal'} btn-sm" onclick="completeHabit('${h.id}')" ${onCd ? 'disabled' : ''}>
+                ${onCd ? `⏳ ${cdLabel}` : 'Виконано'}
+              </button>
+            </div>
           </div>
         `;
       }).join('');
@@ -2557,10 +2788,74 @@
       }).join('');
     }
 
+    function openRankRoadmapModal() {
+      const reqXp = getRequiredXp(state.level);
+      const xpLeftForNextLvl = Math.max(0, reqXp - state.xp);
+      const nextRank = RANKS_LADDER.find(r => r.minLvl > state.level);
+
+      const rowsHtml = RANKS_LADDER.map((r, idx) => {
+        const nextTier = RANKS_LADDER[idx + 1];
+        const rangeLabel = nextTier ? `Рів. ${r.minLvl}–${nextTier.minLvl - 1}` : `Рів. ${r.minLvl}+`;
+        const isCurrent = state.level >= r.minLvl && (!nextTier || state.level < nextTier.minLvl);
+        const isPassed = nextTier && state.level >= nextTier.minLvl;
+
+        let statusTag = '';
+        if (isCurrent) {
+          statusTag = '<span class="c-teal" style="font-weight:800; font-size:11.5px;">● Поточний</span>';
+        } else if (isPassed) {
+          statusTag = '<span class="tiny-muted">✓ Здобуто</span>';
+        } else {
+          const lvlsLeft = r.minLvl - state.level;
+          statusTag = `<span class="c-gold" style="font-size:11.5px; font-weight:700;">ще ${lvlsLeft} рів.</span>`;
+        }
+
+        return `
+          <div class="rank-row-item ${isCurrent ? 'current' : ''} ${isPassed ? 'passed' : ''}">
+            <div>
+              <div style="font-weight:700;">${r.title}</div>
+              <div class="tiny-muted">${rangeLabel}</div>
+            </div>
+            <div>${statusTag}</div>
+          </div>
+        `;
+      }).join('');
+
+      openModal(`
+        <div class="modal-header">
+          <span class="modal-title c-teal">🎖️ Шлях та Ранги Вартового</span>
+          <button class="icon-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="card card-teal" style="padding:11px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+            <span>Поточний рівень: <strong class="c-teal">${state.level}</strong></span>
+            <span>До Рів. ${state.level + 1}: <strong>${xpLeftForNextLvl} XP</strong></span>
+          </div>
+          <div class="tiny-muted">
+            ${nextRank
+              ? `Наступний титул «<strong class="c-gold">${nextRank.title}</strong>» відкриється на <strong>${nextRank.minLvl}-му рівні</strong> (залишилось ${nextRank.minLvl - state.level} рів.).`
+              : 'Ти досяг найвищого титулу Вічного Бастіону!'}
+          </div>
+        </div>
+        <div style="max-height:46vh; overflow-y:auto; padding-right:2px;">
+          ${rowsHtml}
+        </div>
+        <button class="btn btn-teal btn-block" style="margin-top:10px;" onclick="closeModal()">Закрити</button>
+      `);
+    }
+
     function renderCharacter() {
-      const reqXp = 100 + state.level * 25;
-      document.getElementById('char-total-xp').textContent = `XP: ${state.xp} / ${reqXp}`;
-      document.querySelector('#tab-character .section-title').textContent = getRankTitle(state.level);
+      const reqXp = getRequiredXp(state.level);
+      const xpPct = Math.min(100, Math.round((state.xp / reqXp) * 100));
+      const nextRank = RANKS_LADDER.find(r => r.minLvl > state.level);
+
+      document.getElementById('char-rank-title').textContent = getRankTitle(state.level);
+      document.getElementById('char-lvl-badge').textContent = `Рівень ${state.level}`;
+      document.getElementById('char-total-xp').textContent = `Досвід: ${state.xp} / ${reqXp} XP`;
+      document.getElementById('char-next-rank-hint').textContent = nextRank
+        ? `До «${nextRank.title}»: ${nextRank.minLvl - state.level} рів. ›`
+        : 'Макс. ранг ›';
+      document.getElementById('char-xp-fill').style.width = `${xpPct}%`;
+
       const gridEl = document.getElementById('stats-grid');
       gridEl.innerHTML = Object.keys(STAT_META).map(k => {
         const m = STAT_META[k];
@@ -2661,14 +2956,31 @@
       `).join('');
 
       const branch = TALENTS_DEF[currentTalentBranch];
-      document.getElementById('talents-list').innerHTML = branch.items.map(t => {
+      document.getElementById('talents-list').innerHTML = branch.items.map((t, idx) => {
         const cur = state.talents[t.id] || 0;
         const isMax = cur >= t.maxRank;
+        const unlocked = isTalentUnlocked(idx) || cur > 0;
+        const req = getTalentUnlockReq(idx);
+
         let dotsHtml = '<div class="rank-dots">';
         for (let i = 1; i <= t.maxRank; i++) {
           dotsHtml += `<div class="rank-dot ${i <= cur ? 'filled' : ''}"></div>`;
         }
         dotsHtml += '</div>';
+
+        if (!unlocked) {
+          return `
+            <div class="card" style="opacity:0.65; border-style:dashed;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <strong style="font-size:14.5px; color:var(--text-muted);">🔒 ${t.name}</strong>
+                <span class="lvl-badge" style="background:rgba(255,255,255,0.05); color:var(--text-muted); border-color:var(--border-subtle);">
+                  Рів. ${req.reqHero} • Маяк ${req.reqBeacon}
+                </span>
+              </div>
+              <div class="tiny-muted">${t.desc}</div>
+            </div>
+          `;
+        }
 
         return `
           <div class="card">
@@ -2679,7 +2991,7 @@
             <div class="tiny-muted">${t.desc}</div>
             ${dotsHtml}
             <button class="btn ${isMax || pts <= 0 ? 'btn-ghost' : 'btn-teal'} btn-block btn-sm" style="margin-top:9px;"
-              onclick="upgradeTalent('${t.id}', ${t.maxRank})" ${isMax || pts <= 0 ? 'disabled' : ''}>
+              onclick="upgradeTalent('${t.id}', ${t.maxRank}, ${idx})" ${isMax || pts <= 0 ? 'disabled' : ''}>
               ${isMax ? 'Максимальний ранг' : (pts > 0 ? 'Вивчити талант (1 очко)' : 'Немає вільних очок')}
             </button>
           </div>
@@ -2710,7 +3022,8 @@
       renderTalents();
     }
 
-    function upgradeTalent(id, maxRank) {
+    function upgradeTalent(id, maxRank, idx) {
+      if (!isTalentUnlocked(idx) && (state.talents[id] || 0) === 0) return;
       if (getAvailableTalentPoints() <= 0) return;
       const cur = state.talents[id] || 0;
       if (cur >= maxRank) return;
@@ -2747,7 +3060,7 @@
             <div class="tiny-muted">${escapeHtml(c.chronicleText.slice(0, 120))}...</div>
           </div>
         `).join('');
-  } else if (currentBookTab === 'lore') {
+      } else if (currentBookTab === 'lore') {
         const items = [];
         BUILDINGS_DEF.forEach(b => {
           [5, 10, 15, 20, 25].forEach(lvl => {
@@ -2879,12 +3192,12 @@
     function openHelpModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.5.1)</span>
+          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.6.0)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="line-height:1.55;">
-          <p><strong>1. Вдень («Дисципліна»):</strong> натискай <em>«Виконано»</em> біля реальних звичок. Закриття 3 різних характеристик вмикає <strong>Гармонію Вартового</strong> (-2 ОД на контракти та +2 до атаки).</p>
-          <p><strong>2. Будівництво («Бастіон»):</strong> за Кристали Ефіру покращуй 5 споруд до 25 рівня. На рівнях 5, 10, 15, 20, 25 відкриваються <strong>Таємні Сувої Архіву</strong>.</p>
+          <p><strong>1. Вдень («Дисципліна»):</strong> натискай <em>«Виконано»</em> біля реальних справ або додавай власні через <em>«+ Своя справа»</em>. Закриття 3 різних характеристик вмикає <strong>Гармонію Вартового</strong> (-2 ОД на контракти та +2 до атаки).</p>
+          <p><strong>2. Будівництво («Бастіон»):</strong> за Кристали Ефіру покращуй 5 споруд до 25 рівня. Ріст Ефірного Маяка та Рівня Вартового відкриває нові ряди у <strong>Дереві Талантів</strong>.</p>
           <p><strong>3. Бої («Контракти»):</strong> покрокові бої на кубику <strong>d20</strong>. Промах можна перекинути за <strong>Іскру Волі</strong>, а в Лавці можна купити Руну 2d20 та Ефірну Олію.</p>
           <p><strong>4. Увечері після 21:00:</strong> відкривається <strong>Хроніка Вечірнього Вогнища</strong> — запис дня від Gemini, пророцтво на завтра та <strong>+1 XP</strong> у найменш прокачану характеристику.</p>
         </div>
@@ -2895,7 +3208,7 @@
     function openDebugModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title">🛠 Інструменти та Тестування (v1.5.1)</span>
+          <span class="modal-title">🛠 Інструменти та Тестування (v1.6.0)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
@@ -2906,7 +3219,7 @@
           🕯️ Тест: Вечірня Хроніка + Шепіт Туману (зараз)
         </button>
         <button class="btn btn-ghost btn-block btn-sm" style="margin-bottom:8px;" onclick="debugResetCooldowns()">
-          ⏳ Скинути кулдауни всіх звичок
+          ⏳ Скинути всі кулдауни (справ та імпульсу)
         </button>
         <button class="btn btn-crimson btn-block btn-sm" onclick="openResetModal()">
           ⚠️ Скинути весь прогрес на нуль
@@ -2935,9 +3248,10 @@
 
     function debugResetCooldowns() {
       state.habitCooldowns = {};
+      state.impulseCooldownUntil = 0;
       saveState();
       renderAll();
-      showToast('⏳ Кулдауни звичок скинуто');
+      showToast('⏳ Усі кулдауни скинуто');
     }
 
     function openResetModal() {
@@ -2947,7 +3261,7 @@
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="margin-bottom:12px;">
-          Це обнулить усі ресурси, рівні, будівлі, 48 талантів та хроніки на цьому пристрої. Кнопка підтвердження розблокується через 5 секунд.
+          Це обнулить усі ресурси, рівні, будівлі, таланти та хроніки на цьому пристрої. Кнопка підтвердження розблокується через 5 секунд.
         </div>
         <button id="btn-confirm-reset" class="btn btn-crimson-solid btn-block" disabled onclick="executeFullReset()">
           Зачекайте 5 сек...
@@ -2970,8 +3284,10 @@
 
     function executeFullReset() {
       const savedUrl = state.gasUrl;
+      const savedCustomHabits = state.customHabits;
       state = getDefaultState();
       state.gasUrl = savedUrl;
+      state.customHabits = savedCustomHabits;
       saveState();
       renderAll();
       closeModal();
@@ -3026,6 +3342,11 @@
       if (state.gasUrl && Date.now() - (state.lastBackupTs || 0) > 7 * 86400000) {
         triggerCloudBackup('auto');
       }
+
+      /* Щосекундний таймер для кнопки імпульсу та щохвилинне оновлення звичок */
+      setInterval(() => {
+        updateImpulseButtonState();
+      }, 1000);
 
       setInterval(() => {
         renderDiscipline();
