@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ether-bastion-v1.5.4';
+const CACHE_NAME = 'ether-bastion-v1.6.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
