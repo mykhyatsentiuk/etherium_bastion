@@ -1713,9 +1713,9 @@
         globalStats: { ...def.globalStats, ...(raw.globalStats || {}) },
         lastChronicleDate: raw.lastChronicleDate || '',
         activeProphecy: raw.activeProphecy || null,
-        chronicles: Array.isArray(raw.chronicles) ? raw.chronicles : [],
+        chronicles: Array.isArray(raw.chronicles) ? raw.chronicles.slice(0, 10) : [],
         unlockedLore: (raw.unlockedLore && typeof raw.unlockedLore === 'object') ? raw.unlockedLore : {},
-        relapseVerdicts: Array.isArray(raw.relapseVerdicts) ? raw.relapseVerdicts : []
+        relapseVerdicts: Array.isArray(raw.relapseVerdicts) ? raw.relapseVerdicts.slice(0, 10) : []
       };
       s.version = '1.9.1';
       return s;
@@ -2748,7 +2748,7 @@
         demonName: verdict.demonName,
         verdictText: verdict.verdictText
       });
-      if (state.relapseVerdicts.length > 30) state.relapseVerdicts.length = 30;
+      if (state.relapseVerdicts.length > 10) state.relapseVerdicts.length = 10;
       saveState();
       renderAll();
 
@@ -2919,7 +2919,7 @@
         bonusStat: weakestStat
       };
       state.chronicles.unshift(entry);
-      if (state.chronicles.length > 30) state.chronicles.length = 30;
+      if (state.chronicles.length > 10) state.chronicles.length = 10;
 
       saveState();
       renderAll();
