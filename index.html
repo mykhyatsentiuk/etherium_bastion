@@ -1590,7 +1590,7 @@
       const stats = {};
       Object.keys(STAT_META).forEach(k => { stats[k] = { level: 1, xp: 0 }; });
       return {
-        version: '1.9.1',
+        version: '1.9.2',
         level: 1,
         xp: 0,
         streak: 0,
@@ -1717,7 +1717,7 @@
         unlockedLore: (raw.unlockedLore && typeof raw.unlockedLore === 'object') ? raw.unlockedLore : {},
         relapseVerdicts: Array.isArray(raw.relapseVerdicts) ? raw.relapseVerdicts.slice(0, 10) : []
       };
-      s.version = '1.9.1';
+      s.version = '1.9.2';
       return s;
     }
 
@@ -4934,7 +4934,7 @@
     function openHelpModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.9.1)</span>
+          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.9.2)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="line-height:1.55;">
@@ -4950,7 +4950,7 @@
     function openDebugModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title">🛠 Інструменти та Тестування (v1.9.1)</span>
+          <span class="modal-title">🛠 Інструменти та Тестування (v1.9.2)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
