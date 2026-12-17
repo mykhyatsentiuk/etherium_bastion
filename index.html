@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ефірний Бастіон v1.9.0</title>
+  <title>Ефірний Бастіон v1.9.1</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
@@ -807,6 +807,19 @@
     .edit-habit-btn:active {
       color: var(--teal);
     }
+    .habit-card.cleanse-target {
+      border-color: var(--crimson);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.16);
+    }
+    .cleanse-badge {
+      font-size: 10px;
+      font-weight: 800;
+      background: var(--crimson-soft);
+      color: var(--crimson);
+      border: 1px solid var(--border-crimson);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
   </style>
 </head>
 <body>
@@ -1577,7 +1590,7 @@
       const stats = {};
       Object.keys(STAT_META).forEach(k => { stats[k] = { level: 1, xp: 0 }; });
       return {
-        version: '1.9.0',
+        version: '1.9.1',
         level: 1,
         xp: 0,
         streak: 0,
@@ -1615,7 +1628,7 @@
           completedHabitNames: [],
           harmonyCombatUsed: false
         },
-        debuff: { active: false, expiresAt: 0, habitsLeft: 0 },
+        debuff: { active: false, expiresAt: 0, habitsLeft: 0, requiredStats: [] },
         woundedUntil: 0,
         selectedBelt: 1,
         contractsByBelt: {},
@@ -1693,7 +1706,7 @@
           slainEnemies: Array.isArray(raw.daily?.slainEnemies) ? raw.daily.slainEnemies : [],
           completedHabitNames: Array.isArray(raw.daily?.completedHabitNames) ? raw.daily.completedHabitNames : []
         },
-        debuff: { ...def.debuff, ...(raw.debuff || {}) },
+        debuff: { ...def.debuff, ...(raw.debuff || {}), requiredStats: Array.isArray(raw.debuff?.requiredStats) ? raw.debuff.requiredStats : [] },
         contractsByBelt: { ...(raw.contractsByBelt || {}) },
         bossHpByBelt: { ...(raw.bossHpByBelt || {}) },
         defeatedBosses: { ...(raw.defeatedBosses || {}) },
@@ -1704,7 +1717,7 @@
         unlockedLore: (raw.unlockedLore && typeof raw.unlockedLore === 'object') ? raw.unlockedLore : {},
         relapseVerdicts: Array.isArray(raw.relapseVerdicts) ? raw.relapseVerdicts : []
       };
-      s.version = '1.9.0';
+      s.version = '1.9.1';
       return s;
     }
 
@@ -2162,8 +2175,11 @@
 
     function isDebuffActive() {
       if (!state.debuff.active) return false;
-      if (Date.now() >= state.debuff.expiresAt || state.debuff.habitsLeft <= 0) {
+      const reqStats = Array.isArray(state.debuff.requiredStats) ? state.debuff.requiredStats : [];
+      const clearedByStats = reqStats.length === 0 && state.debuff.habitsLeft <= 0;
+      if (Date.now() >= state.debuff.expiresAt || clearedByStats) {
         state.debuff.active = false;
+        state.debuff.requiredStats = [];
         return false;
       }
       return true;
@@ -2396,10 +2412,24 @@
       state.globalStats.totalHabitsCompleted += 1;
 
       if (isDebuffActive()) {
-        state.debuff.habitsLeft -= 1;
-        if (state.debuff.habitsLeft <= 0) {
-          state.debuff.active = false;
-          showToast('✨ Тінь Сумніву розсіялася!');
+        if (Array.isArray(state.debuff.requiredStats) && state.debuff.requiredStats.length > 0) {
+          const idx = state.debuff.requiredStats.indexOf(h.stat);
+          if (idx !== -1) {
+            state.debuff.requiredStats.splice(idx, 1);
+            state.debuff.habitsLeft = state.debuff.requiredStats.length;
+            if (state.debuff.requiredStats.length === 0) {
+              state.debuff.active = false;
+              showToast('✨ Тінь Сумніву повністю розсіялася!');
+            } else {
+              showToast(`🌑 Очищено ${STAT_META[h.stat]?.name || h.stat}! Залишилось: ${state.debuff.requiredStats.map(s => STAT_META[s]?.name || s).join(', ')}`);
+            }
+          }
+        } else {
+          state.debuff.habitsLeft -= 1;
+          if (state.debuff.habitsLeft <= 0) {
+            state.debuff.active = false;
+            showToast('✨ Тінь Сумніву розсіялася!');
+          }
         }
       }
 
@@ -2642,14 +2672,14 @@
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="margin-bottom:10px;">
-          Зрив обнулить серію днів, забере частину ОД і накладе дебаф <strong>«Тінь Сумніву» (-2 до кидків d20)</strong> на ${baseHours} год (або 3 звички).
+          Зрив обнулить серію днів, забере частину ОД і накладе дебаф <strong>«Тінь Сумніву» (-2 до кидків d20)</strong> на ${baseHours} год або поки не виконаєш справи для <strong>3 найменш прокачаних характеристик</strong>.
         </div>
         <div class="card card-gold" style="padding:11px; margin-bottom:12px;">
           <div style="font-size:13px; font-weight:700; color:var(--gold); margin-bottom:5px;">
             🗡️ Вирок Внутрішньому Демону (бонус за усвідомленість)
           </div>
           <div class="tiny-muted" style="margin-bottom:8px;">
-            Якщо назвеш конкретну причину зриву, наставник винесе вирок тіні, а дебаф скоротиться до <strong>${reducedHours} год</strong> (і до <strong>2 звичок</strong>).
+            Якщо назвеш конкретну причину зриву, наставник винесе вирок тіні, а дебаф скоротиться до <strong>${reducedHours} год</strong> (і до <strong>2 найменш прокачаних характеристик</strong>).
           </div>
           <input id="relapse-reason-input" type="text" class="dark-input" placeholder="Що збило з ритму? (необов'язково, 1-2 слова)" maxlength="80" />
         </div>
@@ -2686,10 +2716,12 @@
       const durationHours = hasReason ? Math.max(4, Math.round(baseHours * (2 / 3))) : baseHours;
       const habitsReq = hasReason ? 2 : 3;
 
+      const reqStats = getLeastTrainedStats(habitsReq);
       state.debuff = {
         active: true,
         expiresAt: Date.now() + durationHours * 3600000,
-        habitsLeft: habitsReq
+        habitsLeft: reqStats.length,
+        requiredStats: reqStats
       };
 
       saveState();
@@ -2725,7 +2757,7 @@
           <span class="modal-title c-gold">🗡️ Вирок: ${escapeHtml(verdict.demonName)}</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
-        <div class="tiny-muted">Тригер: <strong>${escapeHtml(reason)}</strong> • Дебаф скорочено до <strong>${durationHours} год / 2 звички</strong></div>
+        <div class="tiny-muted">Тригер: <strong>${escapeHtml(reason)}</strong> • Дебаф скорочено до <strong>${durationHours} год / 2 характ.: ${reqStats.map(s => STAT_META[s]?.name || s).join(', ')}</strong></div>
         <div class="scroll-box">${escapeHtml(verdict.verdictText)}</div>
         <button class="btn btn-teal btn-block" onclick="closeModal()">Прийняти удар і повернутися в стрій</button>
       `);
@@ -2738,7 +2770,7 @@
       if (!state.gasUrl || !navigator.onLine) return null;
 
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 22000);
+      const timeout = setTimeout(() => controller.abort(), 45000);
 
       try {
         const sep = state.gasUrl.includes('?') ? '&' : '?';
@@ -2759,6 +2791,18 @@
         clearTimeout(timeout);
         return null;
       }
+    }
+
+    function getLeastTrainedStats(count = 2) {
+      const keys = Object.keys(STAT_META);
+      const scored = keys.map(k => {
+        const lvl = state.stats[k]?.level || 1;
+        const xp = state.stats[k]?.xp || 0;
+        const todayCount = state.daily.statCounts[k] || 0;
+        return { k, score: lvl * 10000 + xp * 100 + todayCount };
+      });
+      scored.sort((a, b) => a.score - b.score);
+      return scored.slice(0, count).map(x => x.k);
     }
 
     function getLeastTrainedStat() {
@@ -2958,7 +3002,7 @@
       }
       return {
         demonName: 'Тінь Миттєвої Слабкості',
-        verdictText: `Ти назвав свого ворога на ім'я — «${reason}». Породження Туману живляться лише тими поразками, які Вартовий намагається приховати від самого себе. Загартуй волю: наступні дві звички розсіють цю імлу.`
+        verdictText: `Ти назвав свого ворога на ім'я — «${reason}». Породження Туману живляться лише тими поразками, які Вартовий намагається приховати від самого себе. Загартуй волю: виконай справи для найслабших характеристик, щоб розсіяти цю імлу.`
       };
     }
 
@@ -3750,11 +3794,15 @@
       if (isDebuffActive()) {
         const hrsLeft = Math.max(1, Math.ceil((state.debuff.expiresAt - Date.now()) / 3600000));
         debuffEl.style.display = 'block';
+        const reqStats = Array.isArray(state.debuff.requiredStats) ? state.debuff.requiredStats : [];
+        const reqLabels = reqStats.length > 0
+          ? reqStats.map(s => `<strong>${STAT_META[s]?.name || s} (${s})</strong>`).join(', ')
+          : `ще <strong>${state.debuff.habitsLeft}</strong> звички`;
         debuffEl.innerHTML = `
           <div style="font-weight:800; font-size:13.5px; color:var(--crimson); margin-bottom:3px;">
             🌑 Активна «Тінь Сумніву» (-2 до кидків d20)
           </div>
-          <div class="tiny-muted">Залишилось: ~${hrsLeft} год або закрити ще <strong>${state.debuff.habitsLeft}</strong> звички.</div>
+          <div class="tiny-muted">Залишилось: ~${hrsLeft} год або очистити: ${reqLabels}.</div>
         `;
       } else {
         debuffEl.style.display = 'none';
@@ -3851,14 +3899,16 @@
         const minsLeft = Math.ceil((cdUntil - now) / 60000);
         const cdLabel = minsLeft >= 60 ? `${Math.floor(minsLeft / 60)}г ${minsLeft % 60}хв` : `${minsLeft}хв`;
         const isProphecy = p && p.dateFor === today && !p.fulfilled && p.habitId === h.id;
+        const isCleanse = isDebuffActive() && Array.isArray(state.debuff.requiredStats) && state.debuff.requiredStats.includes(h.stat);
 
         return `
-          <div class="habit-card ${isProphecy ? 'prophecy-target' : ''}">
+          <div class="habit-card ${isProphecy ? 'prophecy-target' : (isCleanse ? 'cleanse-target' : '')}">
             <div class="habit-info">
               <div class="habit-name">
                 <span>${escapeHtml(h.name)}</span>
                 ${h.isCustom ? '<span class="custom-badge">Своя</span>' : ''}
                 ${isProphecy ? '<span class="prophecy-badge">🔮 Ціль Пророцтва</span>' : ''}
+                ${isCleanse ? '<span class="cleanse-badge">🌑 Очищення</span>' : ''}
               </div>
               <div class="habit-meta">
                 <span class="stat-tag" style="color:${meta.color};">+1 ${meta.name}</span>
@@ -4884,7 +4934,7 @@
     function openHelpModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.9.0)</span>
+          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.9.1)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="line-height:1.55;">
@@ -4900,7 +4950,7 @@
     function openDebugModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title">🛠 Інструменти та Тестування (v1.9.0)</span>
+          <span class="modal-title">🛠 Інструменти та Тестування (v1.9.1)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
