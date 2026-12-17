@@ -3374,6 +3374,13 @@
         }
       }
 
+      // Якщо гравець вирішив не перекидати попередній промах і знову б'є — спочатку проходить хід ворога
+      if (!isReroll && activeCombat.canRerollLastAttack) {
+        activeCombat.canRerollLastAttack = false;
+        combatEnemyTurn();
+        if (!activeCombat || activeCombat.enemy.hp <= 0 || state.hp <= 0) return;
+      }
+
       activeCombat.canRerollLastAttack = false;
 
       let d20 = rollD20();
