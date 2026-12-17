@@ -4202,6 +4202,8 @@
       }
     }
 
+    let pendingCloudBackup = null;
+
     async function loadLatestCloudBackup() {
       if (!state.gasUrl) {
         showToast('Спочатку встав та збережи URL Google Apps Script');
@@ -4211,23 +4213,59 @@
         showToast('Немає інтернет-з’єднання');
         return;
       }
-      showToast('☁️ Завантаження останнього бекапу...');
+      showToast('☁️ Перевірка останнього бекапу...');
       try {
         const sep = state.gasUrl.includes('?') ? '&' : '?';
         const res = await fetch(`${state.gasUrl}${sep}action=get_latest_backup`, { method: 'GET' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         if (json && json.status === 'ok' && json.state) {
-          state = migrateState(json.state);
-          saveState();
-          renderAll();
-          showToast(`✅ Відновлено бекап (${json.timestamp || 'свіжий'})!`);
+          pendingCloudBackup = json;
+          const b = json.state;
+          const curHabits = state.globalStats?.totalHabitsCompleted || 0;
+          const bHabits = b.globalStats?.totalHabitsCompleted || 0;
+
+          openModal(`
+            <div class="modal-header">
+              <span class="modal-title c-gold">⚠️ Підтвердження відновлення</span>
+              <button class="icon-btn" onclick="pendingCloudBackup=null; closeModal()">✕</button>
+            </div>
+            <div class="tiny-muted" style="margin-bottom:10px;">
+              Ця дія <strong>повністю перезапише</strong> твій поточний прогрес на цьому пристрої даними з Google Таблиці.
+            </div>
+            <div class="card" style="padding:11px; margin-bottom:8px;">
+              <div class="tiny-muted" style="margin-bottom:3px; color:var(--teal); font-weight:700;">Поточний стан (на цьому пристрої):</div>
+              <div style="font-size:13px;">Рів. <strong>${state.level}</strong> • 🔥 <strong>${state.streak}</strong> дн. • ${state.od} ОД / ${state.ether} Еф / ${state.gold} Зол • Справ: <strong>${curHabits}</strong></div>
+            </div>
+            <div class="card card-gold" style="padding:11px; margin-bottom:12px;">
+              <div class="tiny-muted" style="margin-bottom:3px; color:var(--gold); font-weight:700;">Бекап у хмарі (${escapeHtml(json.timestamp || 'без дати')}):</div>
+              <div style="font-size:13px;">Рів. <strong>${b.level || 1}</strong> • 🔥 <strong>${b.streak || 0}</strong> дн. • ${b.od || 0} ОД / ${b.ether || 0} Еф / ${b.gold || 0} Зол • Справ: <strong>${bHabits}</strong></div>
+            </div>
+            <div class="grid-2">
+              <button class="btn btn-ghost" onclick="pendingCloudBackup=null; closeModal()">Скасувати</button>
+              <button class="btn btn-crimson-solid" onclick="confirmLoadLatestCloudBackup()">Відновити бекап</button>
+            </div>
+          `);
         } else {
           showToast(`❌ ${json?.message || 'Бекап не знайдено'}`);
         }
       } catch (e) {
         showToast('❌ Помилка завантаження бекапу з хмари');
       }
+    }
+
+    function confirmLoadLatestCloudBackup() {
+      if (!pendingCloudBackup || !pendingCloudBackup.state) {
+        closeModal();
+        return;
+      }
+      const ts = pendingCloudBackup.timestamp || 'свіжий';
+      state = migrateState(pendingCloudBackup.state);
+      pendingCloudBackup = null;
+      saveState();
+      renderAll();
+      closeModal();
+      showToast(`✅ Відновлено бекап (${ts})!`);
     }
 
     function openImportModal() {
