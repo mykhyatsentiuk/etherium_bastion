@@ -696,6 +696,21 @@
       margin-bottom: 5px;
       padding-bottom: 4px;
       border-bottom: 1px solid rgba(255,255,255,0.04);
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+    .log-step-num {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-dim);
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 5px;
+      padding: 1px 5px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
     }
 
     .grid-2 {
@@ -751,7 +766,7 @@
       opacity: 0.55;
     }
 
-    /* v1.9.0: Чорна Дошка, Облога Бастіону та Світові Аномалії */
+    /* v1.9.2: Чорна Дошка, Облога Бастіону та Світові Аномалії */
     .card-black-board {
       border: 1px solid rgba(244, 63, 94, 0.55);
       background: linear-gradient(155deg, #1b0910 0%, #0d0d10 60%, #140f1a 100%);
@@ -1236,7 +1251,7 @@
       charm:  { title: 'Реліквія Шляху', icon: '💍' }
     };
 
-    /* 10 РІДКІСНИХ СВІТОВИХ АНОМАЛІЙ (v1.9.0 — дуже малі шанси) */
+    /* 10 РІДКІСНИХ СВІТОВИХ АНОМАЛІЙ (v1.9.2 — дуже малі шанси) */
     const ANOMALIES_DEF = [
       { id: 'an_caravan',     name: 'Мандрівний Караван Безликих', chance: 0.009, durationHours: 2,  type: 'shop',    desc: 'Тіньовий торговець зупинився біля брами. На 2 год відкрита вигідна угода: обмін 40 Золота на +4 Ефіру або купівля Іскри за 35 Золота.' },
       { id: 'an_storm',       name: 'Ефірний Шторм',               chance: 0.008, durationHours: 12, type: 'buff',    desc: 'Купол вібрує від грози. На 12 год: кожна звичка дає +1 бонусний Ефір, вороги трохи лютіші (+10% HP), але +4% до шансу реліквії.' },
@@ -1612,10 +1627,10 @@
         weeklyExpanded: false,
         activityHistory: {}, // { '2026-12-16': { habits: 4, relapse: false } }
         dailyMetrics: {}, // v1.8: { 'YYYY-MM-DD': { statsXp:{}, od, ether, gold, impulses, relapses, timeBuckets:{} } }
-        activeAnomaly: null, // v1.9.0: { id, name, desc, endsAt, used }
+        activeAnomaly: null, // v1.9.2: { id, name, desc, endsAt, used }
         lastAnomalyTriggerTs: 0,
-        blackBoard: null, // v1.9.0: { date, contract, completed }
-        siegeState: null, // v1.9.0: { weekKey, beltId, name, hp, maxHp, ac, atk, ether, gold, xp, defeated, failed }
+        blackBoard: null, // v1.9.2: { date, contract, completed }
+        siegeState: null, // v1.9.2: { weekKey, beltId, name, hp, maxHp, ac, atk, ether, gold, xp, defeated, failed }
         customHabits: [],
         habitCooldowns: {},
         impulseCooldownUntil: 0,
@@ -1765,7 +1780,7 @@
       return res;
     }
 
-    /* ===== v1.9.0: СВІТОВІ АНОМАЛІЇ, ОБЛОГА БАСТІОНУ ТА ЧОРНА ДОШКА ===== */
+    /* ===== v1.9.2: СВІТОВІ АНОМАЛІЇ, ОБЛОГА БАСТІОНУ ТА ЧОРНА ДОШКА ===== */
     function getHighestUnlockedBeltId() {
       const beaconLvl = state.buildings.beacon || 1;
       let highest = 1;
@@ -3434,7 +3449,14 @@
         return;
       }
 
-      combatEnemyTurn();
+      // При перекиді кубика іскрою хід ворога не запускається — гравець одразу бачить результат перекиду
+      if (!isReroll) {
+        combatEnemyTurn();
+      } else {
+        saveState();
+        renderHud();
+        renderCombatModal();
+      }
     }
 
     function combatUseEtherStrike() {
@@ -3709,7 +3731,10 @@
         </div>
 
         <div class="combat-log">
-          ${activeCombat.log.map(l => `<div class="log-line">${l}</div>`).join('')}
+          ${activeCombat.log.map((l, idx) => {
+            const stepNum = activeCombat.log.length - idx;
+            return `<div class="log-line"><span class="log-step-num">#${stepNum}</span><span>${l}</span></div>`;
+          }).join('')}
         </div>
 
         ${canReroll ? `
