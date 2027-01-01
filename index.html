@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#000000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Ефірний Бастіон v1.9.2</title>
+  <title>Ефірний Бастіон v1.9.3</title>
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
@@ -1563,12 +1563,15 @@
     };
 
     const SHOP_ITEMS_DEF = [
-      { id: 'small_potion', name: 'Мала склянка Живого Ефіру', reqShop: 1, cost: 25, desc: 'Миттєво відновлює 50% максимального HP (можна в бою).' },
-      { id: 'large_potion', name: 'Велика склянка Живого Ефіру', reqShop: 4, cost: 55, desc: 'Відновлює 100% HP та знімає ефект «Поранення».' },
-      { id: 'adv_rune',     name: 'Руна Додаткового Кидка (2d20)', reqShop: 3, cost: 40, desc: 'Наступна атака в бою виконується з Перевагою (кидаються 2d20, береться кращий).' },
-      { id: 'od_conc',      name: 'Концентрат Енергії (+5 ОД)', reqShop: 5, cost: 60, desc: 'Миттєво додає +5 Очок Дії для вечірнього контракту чи Боса.' },
-      { id: 'cleanse_seal', name: 'Печатка Очищення', reqShop: 8, cost: 75, desc: 'Повністю знімає дебаф «Тінь Сумніву» (-2 до кидків) без очікування.' },
-      { id: 'ether_oil',    name: 'Ефірна Олія на Клинок', reqShop: 12, cost: 50, desc: 'Дає +3 до всіх кидків атаки d20 протягом усього наступного бою.' }
+      { id: 'small_potion', name: 'Мала склянка Живого Ефіру', reqShop: 1, cost: 45, desc: 'Миттєво відновлює 15% максимального HP (можна в бою).' },
+      { id: 'adv_rune',     name: 'Руна Додаткового Кидка (2d20)', reqShop: 3, cost: 95, desc: 'Наступна атака в бою виконується з Перевагою (кидаються 2d20, береться кращий).' },
+      { id: 'large_potion', name: 'Велика склянка Живого Ефіру', reqShop: 4, cost: 140, desc: 'Відновлює 100% HP та знімає ефект «Поранення».' },
+      { id: 'od_conc',      name: 'Концентрат Енергії (+5 ОД)', reqShop: 5, cost: 160, desc: 'Миттєво додає +5 Очок Дії для вечірнього контракту чи Боса.' },
+      { id: 'cleanse_seal', name: 'Печатка Очищення', reqShop: 8, cost: 210, desc: 'Повністю знімає дебаф «Тінь Сумніву» (-2 до кидків) без очікування.' },
+      { id: 'ether_oil',    name: 'Ефірна Олія на Клинок', reqShop: 12, cost: 130, desc: 'Дає +3 до всіх кидків атаки d20 протягом усього наступного бою.' },
+      { id: 'siege_salvo',  name: 'Облоговий Заряд (-15 HP Облоги)', reqShop: 3, cost: 120, desc: 'Миттєво завдає 15 HP шкоди поточному босу «Облоги Бастіону».' },
+      { id: 'relic_lens',   name: 'Лінза Розвідки Поясу (+1 Еф)', reqShop: 6, cost: 185, desc: 'Переплавляє золото та приносить +1 Кристал Ефіру.' },
+      { id: 'tribute_chest',name: 'Приношення Архонта (+25 XP)', reqShop: 10, cost: 240, desc: 'Жертва Золота для отримання +25 загального XP Вартового.' }
     ];
 
     /* =========================================================================
@@ -1605,7 +1608,7 @@
       const stats = {};
       Object.keys(STAT_META).forEach(k => { stats[k] = { level: 1, xp: 0 }; });
       return {
-        version: '1.9.2',
+        version: '1.9.3',
         level: 1,
         xp: 0,
         streak: 0,
@@ -1619,7 +1622,7 @@
         stats,
         buildings: { beacon: 1, forge: 0, infirmary: 0, archive: 0, shop: 0 },
         talents: {},
-        inventory: { small_potion: 0, large_potion: 0, adv_rune: 0, od_conc: 0, cleanse_seal: 0, ether_oil: 0 },
+        inventory: { small_potion: 0, large_potion: 0, adv_rune: 0, od_conc: 0, cleanse_seal: 0, ether_oil: 0, siege_salvo: 0, relic_lens: 0, tribute_chest: 0 },
         relicsOwned: {}, // { rel_fang: 1, ... }
         equippedRelics: { weapon: null, armor: null, charm: null },
         activeExpedition: null, // { tierId, tierName, beltId, startedAt, endsAt, goldRange, etherRange, relicChance }
@@ -1732,7 +1735,7 @@
         unlockedLore: (raw.unlockedLore && typeof raw.unlockedLore === 'object') ? raw.unlockedLore : {},
         relapseVerdicts: Array.isArray(raw.relapseVerdicts) ? raw.relapseVerdicts.slice(0, 10) : []
       };
-      s.version = '1.9.2';
+      s.version = '1.9.3';
       return s;
     }
 
@@ -2191,8 +2194,8 @@
     function isDebuffActive() {
       if (!state.debuff.active) return false;
       const reqStats = Array.isArray(state.debuff.requiredStats) ? state.debuff.requiredStats : [];
-      const clearedByStats = reqStats.length === 0 && state.debuff.habitsLeft <= 0;
-      if (Date.now() >= state.debuff.expiresAt || clearedByStats) {
+      if (reqStats.length > 0) return true;
+      if (Date.now() >= state.debuff.expiresAt || state.debuff.habitsLeft <= 0) {
         state.debuff.active = false;
         state.debuff.requiredStats = [];
         return false;
@@ -2298,8 +2301,10 @@
       }
 
       if (state.daily.date !== today) {
+        const prevDateKey = state.daily.date;
         const yesterday = getLocalDateKey(new Date(now - 86400000));
-        if (state.lastActiveDate === yesterday && state.daily.uniqueHabits.length >= 3) {
+        const hadValidDay = (state.lastActiveDate === prevDateKey || state.lastActiveDate === yesterday) && state.daily.uniqueHabits.length >= 3;
+        if (hadValidDay) {
           state.streak += 1;
           updateWeeklyProgress('streak', 1);
           const goldMult = 1 + tr('tf_1') * 0.1;
@@ -2314,7 +2319,7 @@
             state.gold += 500;
             state.ether += 20;
           }
-        } else if (state.lastActiveDate !== today) {
+        } else if (state.lastActiveDate !== today && state.lastActiveDate !== prevDateKey) {
           state.streak = 0;
         }
 
@@ -3520,7 +3525,7 @@
       }
 
       if (itemId === 'small_potion') {
-        const healAmt = Math.round(getMaxHp() * 0.5);
+        const healAmt = Math.max(1, Math.round(getMaxHp() * 0.15));
         state.hp = Math.min(getMaxHp(), state.hp + healAmt);
         activeCombat.log.unshift(`🧪 Мала склянка Ефіру: <strong class="c-teal">+${healAmt} HP</strong>.`);
       } else if (itemId === 'large_potion') {
@@ -4521,7 +4526,7 @@
         const unlocked = shopLvl >= item.reqShop;
         const count = state.inventory[item.id] || 0;
         const realCost = Math.max(5, Math.round(item.cost * (1 - discount)));
-        const canUseOutside = ['small_potion', 'large_potion', 'od_conc', 'cleanse_seal'].includes(item.id);
+        const canUseOutside = ['small_potion', 'large_potion', 'od_conc', 'cleanse_seal', 'siege_salvo', 'relic_lens', 'tribute_chest'].includes(item.id);
 
         return `
           <div class="card">
@@ -4576,9 +4581,9 @@
       state.inventory[itemId] -= 1;
 
       if (itemId === 'small_potion') {
-        const healAmt = Math.round(getMaxHp() * 0.5);
+        const healAmt = Math.max(1, Math.round(getMaxHp() * 0.15));
         state.hp = Math.min(getMaxHp(), state.hp + healAmt);
-        showToast(`💚 Відновлено +${healAmt} HP`);
+        showToast(`💚 Відновлено +${healAmt} HP (15%)`);
       } else if (itemId === 'large_potion') {
         state.hp = getMaxHp();
         state.woundedUntil = 0;
@@ -4589,6 +4594,15 @@
       } else if (itemId === 'cleanse_seal') {
         state.debuff.active = false;
         showToast('✨ Печатка Очищення розсіяла Тінь Сумніву!');
+      } else if (itemId === 'siege_salvo') {
+        damageSiegeBossFromHabit(15);
+      } else if (itemId === 'relic_lens') {
+        state.ether += 1;
+        trackMetricEvent('resources', { od: 0, ether: 1, gold: 0 });
+        showToast('🔮 Отримано +1 Кристал Ефіру!');
+      } else if (itemId === 'tribute_chest') {
+        addGlobalXp(25, true);
+        showToast('📜 Приношення зараховано: +25 XP!');
       }
 
       saveState();
@@ -4966,7 +4980,7 @@
     function openHelpModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.9.2)</span>
+          <span class="modal-title c-teal">❓ Шпаргалка Вартового (v1.9.3)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="tiny-muted" style="line-height:1.55;">
@@ -4982,7 +4996,7 @@
     function openDebugModal() {
       openModal(`
         <div class="modal-header">
-          <span class="modal-title">🛠 Інструменти та Тестування (v1.9.2)</span>
+          <span class="modal-title">🛠 Інструменти та Тестування (v1.9.3)</span>
           <button class="icon-btn" onclick="closeModal()">✕</button>
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
